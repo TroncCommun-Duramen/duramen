@@ -26,7 +26,7 @@ Mis en ligne : `main`, commit `fd9f5a9` (cache **v97**).
 - **Base** (migrations dans `Docs/migrations/`) : table `reservations`, colonne `extractions.reservation_id`, verrous (double réservation, sortie pour un autre projet, suppression et changement d'essence d'une grume réservée), fonctions `bois_reserve_partage()` et `grumes_en_stock_metropole()`. Les versions précédentes de l'app continuent de fonctionner.
 - **Nettoyage** : 563 lignes en moins. Les fonctions communes au mobile et au bureau sont écrites une seule fois, dans `core.js`. Styles écrasés par d'autres plus récents retirés : 91 écrans comparés, affichage identique.
 - **Nouveau** : `bureau/index.html` appelle ses fichiers avec `?v=97`. Ce numéro suit celui du cache de `sw.js`.
-- Essais : 32 vérifications dans un navigateur, 25 règles de la base sur une copie locale, mise à jour d'un poste resté sur l'ancienne version. Carte des grumes inchangée.
+- Essais : 32 vérifications dans un navigateur, 22 règles de la base sur une copie locale, mise à jour d'un poste resté sur l'ancienne version. Carte des grumes inchangée.
 
 ---
 
