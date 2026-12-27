@@ -2739,9 +2739,9 @@ var nouvAnnee     = String(new Date().getFullYear());
 var nouvAbattage  = jourLocalISO(new Date());
 var saisieEnCours = false;
 
-// Date du jour au format AAAA-MM-JJ, à l'heure du téléphone
+// Date au format AAAA-MM-JJ, à l'heure du téléphone. Sans date : aujourd'hui.
 function jourLocalISO(d) {
-  var x = new Date(d);
+  var x = d ? new Date(d) : new Date();
   return x.getFullYear() + '-' + ('0' + (x.getMonth() + 1)).slice(-2) + '-' + ('0' + x.getDate()).slice(-2);
 }
 // Année de coupe déduite de la date d'abattage

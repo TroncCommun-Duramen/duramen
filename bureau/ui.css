@@ -1286,7 +1286,8 @@ a.b-btn { display: inline-flex; align-items: center; text-decoration: none; box-
 .b-choix-autre { display: flex; flex-direction: column; gap: 6px; }
 
 /* ═══ Carte : placer une grume sans position (24 nov. 2026) ═══ */
-.b-carte { height: 60vh; min-height: 360px; border: 1px solid var(--pierre); border-radius: 8px; }
+/* Nom à part : « .b-carte » désigne les cadres des campagnes et des projets */
+.b-plan { height: 60vh; min-height: 360px; border: var(--trait-main); border-radius: var(--rayon-main); }
 /* Les couleurs des points passent ici, pas dans le JS */
 .b-carte-point { stroke: var(--sumi); stroke-width: 1; fill: var(--cendre); fill-opacity: 0.9; }
 .b-carte-choix { stroke: var(--sumi); stroke-width: 2; fill: var(--orange); fill-opacity: 1; }
