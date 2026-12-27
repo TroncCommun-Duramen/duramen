@@ -27,6 +27,7 @@ Mis en ligne : `main`, commit `b602609` (cache **v98**). Migration `Docs/migrati
 - Inchangé : une grume sciée, sortie ou réservée pour un projet ne se supprime pas. Une grume supprimée laisse une trace dans `grumes_supprimees` et disparaît de la carte et de la synthèse. Pour un vrai arbre dont le bois est perdu : retour au stock, puis sortie.
 - Si la suppression échoue après la clôture (coupure), la grume reste au stock et l'app donne son numéro.
 - Essais : 34 vérifications dans un navigateur, 14 règles sur une copie de la base, essai annulé sur la vraie base.
+- **Sorties de stock** (12 h) : la base n'accepte plus leur suppression, même avec le code d'une commune (migration `retirer_suppression_sorties`). Aucun écran ne s'en servait. Une erreur se corrige dans Supabase, avec le compte du projet.
 
 ---
 

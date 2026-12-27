@@ -263,6 +263,7 @@ HH:MM — [commit: abc1234] résultat final
 11:02 — Accord pour la mise à jour globale : corrections, réservation pour un projet, nettoyage [commit: fd9f5a9] (cache v97)
 11:26 — Une grume de campagne non traitée doit retourner au stock ou être supprimée définitivement
 11:34 — Validé : choix à la clôture, règle de la base changée [commit: b602609] (cache v98)
+11:59 — Accord : retirer de la base le droit de supprimer une sortie de stock
 
 ---
 
