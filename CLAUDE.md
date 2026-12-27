@@ -35,6 +35,7 @@ Toute feature, tout module, toute évolution est une couche au-dessus de ce prin
 - `grumes` — une ligne par grume (nom VER-0000, essence, volumes, commune_code). Ex-`lots`, renommée le 3 nov. 2026
 - `extractions` — sorties de stock par essence
 - `campagnes` — campagnes de sciage (feuille de débit) : ajout et suppression seulement. Une grume est dans une seule campagne ouverte (verrou dans la base)
+- `reservations` — bois réservé pour un projet (grumes et produits sciés) : ajout et suppression seulement. La base refuse la double réservation, la sortie pour un autre projet, la suppression et le changement d'essence d'une grume réservée
 - `codes_acces` — authentification par code commune
 - `acces_lecture` — codes de lecture seule de Tronc Commun sur toutes les communes (en-tête `x-code-lecture`, fonctions `tc_…`). Refusés par l'app mobile et le bureau
 - `parcs` — noms de parc de chaque commune (provenance « Parc »), une commune ne voit que les siens
@@ -119,6 +120,8 @@ Toute feature, tout module, toute évolution est une couche au-dessus de ce prin
 
 - **JAMAIS** modifier les fonctions existantes de `core.js` pour une feature UI. On _ajoute_ — on ne modifie pas les fonctions déjà validées.
 
+- **Une fonction utilisée par le mobile et le bureau s'écrit une seule fois**, dans `core.js` (bloc « Fonctions communes »), jamais en deux copies.
+
 ### Fichiers et nommage
 
 - **Le fichier principal s'appelle `index.html`** — pas `duramen.html`. Toujours vérifier le nom exact avant toute modification.
@@ -149,6 +152,7 @@ Toute feature, tout module, toute évolution est une couche au-dessus de ce prin
   }
   ```
 - **TOUJOURS** incrémenter le numéro de cache dans `sw.js` après toute modification (duramen-v3 → duramen-v4…). Sans ça, les appareils ne chargent pas la nouvelle version.
+- **TOUJOURS** mettre le même numéro dans les 4 liens `?v=…` de `bureau/index.html`. Sans ça, un poste qui a aussi ouvert la version mobile garde un ancien `core.js`.
 
 ### Offline & sauvegarde
 
