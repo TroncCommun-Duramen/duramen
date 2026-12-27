@@ -9,6 +9,9 @@
 
 | Tâche | Session | Date |
 |-------|---------|------|
+| Nettoyage : fonctions communes dans `core.js`, styles écrasés retirés, 563 lignes en moins (cache v97) | Refactor | 27 déc. 2026 |
+| Réservation de bois pour un projet, bureau et mobile (cache v97) | Feature + Supabase | 27 déc. 2026 |
+| Quatre défauts : délai dépassé illisible, date de sciage future, hauteur des cartes du bureau, export métropole (cache v97) | Fix | 27 déc. 2026 |
 | Date réelle du sciage saisie à la clôture d'une campagne, mobile et bureau (cache v96) | Feature | 27 nov. 2026 |
 | Camemberts du bureau hachurés (essences et communes) | Feature + Design (bureau) | 25 nov. 2026 |
 | Qualité standard en rayures gris clair, chiffres du stock sans pastille (cache v95) | Design | 25 nov. 2026 |
@@ -119,19 +122,14 @@ Plus tard : plan IGN dessiné sur mesure (tuiles vectorielles) ; signaler les po
 
 ---
 
-## Scan du 27 décembre 2026 — en attente de l'accord du porteur
+## Suites du 27 décembre 2026
 
-| Ordre | À faire | Où |
-|-------|---------|----|
-| 1a | « Délai de débit dépassé » illisible sur mobile (texte clair sur fond clair) | `ui.css` |
-| 1b | Clôture mobile : la date de sciage future n'est pas refusée (`jourLocalISO()` appelée sans date) ; le bureau la refuse | `app.js` |
-| 1c | Bureau : cartes des campagnes et des projets trop hautes (`.b-carte` sert aussi à la carte géographique) | `bureau/ui.css`, `bureau/app.js` |
-| 1d | Export métropole : « Rangement » et « Débit externalisé » toujours à « Standard » et « Non » (la base ne transmet pas ces champs) | Supabase, `bureau/app.js` |
-| 2a | Réservation de bois pour un projet (branche `feat/reservation-projet`) : refuser le changement d'essence d'une grume réservée | Supabase |
-| 2b | Réservation : une lecture en échec ne doit pas bloquer le bureau | `bureau/app.js` |
-| 2c | Réservation : ajouter la table à la base, puis mettre en ligne | Supabase, puis `main` |
-| 3 | Nettoyage : 338 lignes de styles écrasés (91 écrans comparés, affichage identique), environ 100 lignes en double entre mobile et bureau, environ 20 lignes inutilisées | `ui.css`, `bureau/ui.css`, `app.js`, `bureau/app.js`, `core.js` (ajouts) |
-| — | À vérifier sur le terrain : les 28 grumes saisies depuis le 24 nov. (Nantes, Saint-Sébastien) n'ont pas de position GPS | Terrain |
+| À faire | Où | État |
+|---------|----|------|
+| Retirer de la base le droit de supprimer une sortie de stock, qu'aucun écran n'utilise (`Docs/migrations/retirer_suppression_sorties.sql`) | Supabase | En attente de confirmation du porteur |
+| Vue métropole du mobile : afficher l'état réel des grumes des autres communes, comme à l'export du bureau | `app.js` | À proposer au porteur (tablettes de Nantes) |
+| GPS : les 28 grumes saisies depuis le 24 nov. (Nantes, Saint-Sébastien) n'ont pas de position | Terrain | À vérifier |
+| Essai réel de la réservation par un atelier | Terrain | À faire |
 
 ---
 

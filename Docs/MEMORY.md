@@ -17,6 +17,19 @@ Règles du porteur (25 nov. 2026) :
 
 ---
 
+## Session 27 décembre 2026 (11 h – 12 h) — Corrections, réservation de bois, nettoyage
+
+Mis en ligne : `main`, commit `fd9f5a9` (cache **v97**).
+
+- **Quatre défauts corrigés** : délai de débit dépassé écrit en rouge sur mobile (il était resté blanc depuis l'épuration du 25 nov.) ; date de sciage future refusée à la clôture sur mobile (`jourLocalISO()` sans date vaut aujourd'hui) ; cartes des campagnes et des projets à la bonne hauteur au bureau (la carte géographique a son propre style, `.b-plan`) ; état réel et débit externalisé à l'export métropole (fonction `grumes_en_stock_metropole()`).
+- **Réservation de bois pour un projet** (bureau, onglet Projets) : l'atelier indique l'essence, le volume scié et l'épaisseur ; l'app dit si le bois est disponible, propose un choix (bois scié d'abord, puis grumes les plus urgentes) et réserve. Une grume réservée garde son projet au sciage. Sur mobile, le bois réservé n'est plus proposé à la sortie.
+- **Base** (migrations dans `Docs/migrations/`) : table `reservations`, colonne `extractions.reservation_id`, verrous (double réservation, sortie pour un autre projet, suppression et changement d'essence d'une grume réservée), fonctions `bois_reserve_partage()` et `grumes_en_stock_metropole()`. Les versions précédentes de l'app continuent de fonctionner.
+- **Nettoyage** : 563 lignes en moins. Les fonctions communes au mobile et au bureau sont écrites une seule fois, dans `core.js`. Styles écrasés par d'autres plus récents retirés : 91 écrans comparés, affichage identique.
+- **Nouveau** : `bureau/index.html` appelle ses fichiers avec `?v=97`. Ce numéro suit celui du cache de `sw.js`.
+- Essais : 32 vérifications dans un navigateur, 25 règles de la base sur une copie locale, mise à jour d'un poste resté sur l'ancienne version. Carte des grumes inchangée.
+
+---
+
 ## Session 27 décembre 2026 (matin) — Scan de l'app, historique réécrit
 
 Aucun changement dans l'app : cache **v96**, même contenu (un seul commentaire modifié dans `bureau/app.js`).

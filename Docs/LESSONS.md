@@ -74,6 +74,14 @@ Envoyer ce message à Claude Code avant de terminer une session :
 - **Règle** : ne jamais écrire un code d'accès dans un fichier du dépôt, un commentaire ou une légende de version. Écrire « le code de [commune] ».
 - **Pourquoi** : le dépôt est public, et un texte retiré d'un document reste lisible dans ses anciennes versions.
 
+### Retirer un fond de couleur *(27 déc. 2026)*
+- **Règle** : quand on retire le fond d'un repère, vérifier la couleur de son texte dans tous ses états (normal, urgent, dépassé).
+- **Pourquoi** : le 25 nov., le fond rouge du délai dépassé a été retiré, le texte est resté blanc. L'information la plus urgente était invisible pendant un mois.
+
+### Bureau et mobile sur le même poste *(27 déc. 2026)*
+- **Règle** : changer le numéro `?v=…` des fichiers de `bureau/index.html` en même temps que le cache de `sw.js`.
+- **Pourquoi** : sur un poste qui a aussi ouvert la version mobile, le bureau recevrait un ancien `core.js` avec un nouveau `app.js`.
+
 ## Règles à compléter au fil du projet
 
 | Date | Contexte | Règle apprise |
