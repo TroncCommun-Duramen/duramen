@@ -1168,7 +1168,7 @@ function rendreHistoriqueContenu(container, lotsData, options) {
     }
     // Stock de ma commune : toucher la fiche ouvre « Corriger »
     if (options.marquage) {
-      var corrigeable = DuramenCore.validerCorrectionGrume(lot).ok;
+      var corrigeable = DuramenCore.validerRetoucheGrume(lot).ok;
       card.classList.add('fiche-touchable');
       card.setAttribute('role', 'button');
       card.tabIndex = 0;
@@ -1401,7 +1401,7 @@ function texteDateCorrection(iso) {
 }
 
 function ouvrirCorrectionGrume(g) {
-  var verif = DuramenCore.validerCorrectionGrume(g);
+  var verif = DuramenCore.validerRetoucheGrume(g);
   if (!verif.ok) { showError(verif.erreur); return; }
 
   var bg = document.getElementById('modal-correction-bg');
@@ -1610,7 +1610,7 @@ function ouvrirCorrectionGrume(g) {
 // Mêmes conditions que la correction. La base garde une trace
 // (table grumes_supprimees) et revérifie tout (fonction supprimer_grume).
 async function supprimerGrume(g, fermer) {
-  var verif = DuramenCore.validerCorrectionGrume(g);
+  var verif = DuramenCore.validerRetoucheGrume(g);
   if (!verif.ok) { showError(verif.erreur.replace('se corrige', 'se supprime')); return; }
   var m = DuramenCore.mesuresGrume(g);
   if (!confirm('Supprimer définitivement ' + nomAfficheGrume(g) + ' ?\n\n'
@@ -2297,14 +2297,26 @@ function creerSaisieRealise(g, etat) {
 
   var liste = cel('div', 'sciage-produits' + (etat.sciee ? '' : ' hidden'));
   zone.appendChild(liste);
-  var note = cel('div', 'histo-essence-meta' + (etat.sciee ? ' hidden' : ''),
-    'Non sciée : la grume reste en stock brut.');
-  zone.appendChild(note);
+  // Non sciée : retour au stock (par défaut) ou suppression définitive
+  var devenir = cel('div', 'field' + (etat.sciee ? ' hidden' : ''));
+  var labDev  = cel('label', '', 'Que devient cette grume ?');
+  var selDev  = document.createElement('select');
+  selDev.id = labDev.htmlFor = 'clot-devenir-' + g.id;
+  DuramenCore.DEVENIR_NON_SCIEE.forEach(function (t) {
+    var o = document.createElement('option');
+    o.value = t[0]; o.textContent = t[1];
+    if (etat.devenir === t[0]) o.selected = true;
+    selDev.appendChild(o);
+  });
+  selDev.onchange = function () { etat.devenir = selDev.value; sauverClotDraft(); };
+  devenir.appendChild(labDev);
+  devenir.appendChild(selDev);
+  zone.appendChild(devenir);
 
   cb.onchange = function () {
     etat.sciee = cb.checked;
     liste.classList.toggle('hidden', !cb.checked);
-    note.classList.toggle('hidden', cb.checked);
+    devenir.classList.toggle('hidden', cb.checked);
     sauverClotDraft();
   };
 
@@ -2369,6 +2381,17 @@ function creerSaisieRealise(g, etat) {
   return zone;
 }
 
+// Grumes non sciées à supprimer, une fois la campagne clôturée ou retirée.
+// Un refus ou une coupure laisse la grume dans le stock : on la nomme.
+async function supprimerNonSciees(ids) {
+  var restees = [];
+  for (var i = 0; i < ids.length; i++) {
+    try { await sbRpc('supprimer_grume', { p_id: ids[i], p_source: 'mobile' }); }
+    catch (err) { if (!/INTROUVABLE/.test(err.message)) restees.push(ids[i]); }
+  }
+  return restees;
+}
+
 async function validerCloture(c) {
   if (!navigator.onLine) { showError('Pas de réseau : la clôture se fait avec réseau. Votre saisie est gardée.'); return; }
   try {
@@ -2378,14 +2401,16 @@ async function validerCloture(c) {
     if (campagneCloturee(c)) { showError('Cette campagne a déjà été clôturée.'); fermerCloture(); return; }
     var sorties = clesGrumesSorties();
 
+    var bilan  = DuramenCore.bilanNonSciees(clotDraft.grumes);
+    var nomDe  = function (id) { return nomAfficheGrume(lots.find(function (x) { return x.id === id; })); };
     var jourSciage = clotDraft.date_sciage || '';
-    if (!jourSciage || jourSciage > jourLocalISO() || jourSciage < '2000-01-01') {
+    if (bilan.sciees.length && (!jourSciage || jourSciage > jourLocalISO() || jourSciage < '2000-01-01')) {
       showError('Indiquez la date du sciage (aujourd\'hui ou un jour passé).');
       return;
     }
     var now = horodatageSciage(jourSciage);
     var lignesEnvoi = [];
-    var nbProduits = 0, nbNonSciees = 0;
+    var nbProduits = 0;
     var ids = Object.keys(clotDraft.grumes);
     for (var i = 0; i < ids.length; i++) {
       var etat = clotDraft.grumes[ids[i]];
@@ -2394,7 +2419,7 @@ async function validerCloture(c) {
         showError('Une grume de la campagne vient de sortir du stock. Rouvrez la clôture pour vérifier.');
         return;
       }
-      if (!etat.sciee) { nbNonSciees++; continue; }
+      if (!etat.sciee) continue;
       var invalide = etat.produits.find(function (p) { return p.quantite > 0 && !produitValide(p); });
       if (invalide) { showError('Grume ' + g.nom + ' : un produit a des cotes incomplètes.'); return; }
       var produits = etat.produits.filter(produitValide).map(function (p) {
@@ -2426,28 +2451,44 @@ async function validerCloture(c) {
         date_iso:     now.toISOString()
       });
     }
-    if (lignesEnvoi.length === 0) {
-      showError('Aucune grume sciée. Si le sciage n\'a pas eu lieu, supprimez la campagne.');
+    var reservees = DuramenCore.grumesReservees();
+    var bloquee   = bilan.supprimer.find(function (id) { return reservees[id]; });
+    if (bloquee) {
+      showError('Grume ' + nomDe(bloquee) + ' : elle est réservée pour le projet « ' + reservees[bloquee].projet
+        + ' », elle ne se supprime pas. La réservation s\'annule dans la version bureau.');
       return;
     }
     showLoading(false);
-    if (!confirm('Clôturer la campagne ?\n' + lignesEnvoi.length + ' grume(s) sciée(s) → ' + nbProduits
-      + ' pièce(s) en stock produits.' + (nbNonSciees ? '\n' + nbNonSciees + ' grume(s) non sciée(s) restent en stock brut.' : '')
-      + '\nLa clôture est définitive.')) return;
+    var aucuneSciee = lignesEnvoi.length === 0;
+    if (!confirm((aucuneSciee
+        ? 'Aucune grume n\'a été sciée. Retirer la campagne « ' + (c.nom || '') + ' » ?'
+        : 'Clôturer la campagne ?\n' + lignesEnvoi.length + ' grume(s) sciée(s) → ' + nbProduits + ' pièce(s) en stock produits.')
+      + DuramenCore.texteNonSciees(bilan, nomDe)
+      + (aucuneSciee ? '' : '\nLa clôture est définitive.'))) return;
     showLoading(true);
-    // Envoi groupé : soit toutes les grumes passent, soit aucune
-    await sbInsert('extractions', lignesEnvoi, { sansRetour: true });
+    // Envoi groupé : soit toutes les grumes sciées passent, soit aucune.
+    // Rien de scié : la campagne est retirée, ses grumes sont libérées.
+    if (aucuneSciee) await sbDelete('campagnes', c.id);
+    else await sbInsert('extractions', lignesEnvoi, { sansRetour: true });
     try { localStorage.removeItem(CLE_BROUILLON_CLOTURE); } catch (e) {}
     fermerCloture();
-    stockEtat = 'produits';
+    var noms    = {};
+    bilan.supprimer.forEach(function (id) { noms[id] = nomDe(id); });
+    var restees = await supprimerNonSciees(bilan.supprimer);
+    if (!aucuneSciee) stockEtat = 'produits';
     await chargerDonnees();
-    showToastSucces('Campagne clôturée : ' + nbProduits + ' pièce(s) en stock produits.');
+    if (restees.length) {
+      showError((aucuneSciee ? 'Campagne retirée' : 'Campagne clôturée') + ', mais pas supprimée : '
+        + restees.map(function (id) { return noms[id]; }).join(', ') + '. Toujours dans le stock : ouvrez sa fiche pour la supprimer.');
+    } else {
+      showToastSucces(aucuneSciee ? 'Campagne retirée.' : 'Campagne clôturée : ' + nbProduits + ' pièce(s) en stock produits.');
+    }
   } catch (err) {
     if (err.reseau) showError('Pas de réseau : la clôture n\'a pas été envoyée. Votre saisie est gardée.');
     else if (/GRUME DÉJÀ SORTIE/.test(err.message)) showError('Une grume de la campagne est déjà sortie du stock. Rien n\'a été enregistré.');
     else if (/STOCK INSUFFISANT/.test(err.message)) showError('Le stock a changé entre-temps. Rien n\'a été enregistré.');
     else if (/23503/.test(err.message)) {
-      showError('Cette campagne vient d\'être supprimée depuis un autre poste. Rien n\'a été enregistré.');
+      showError('Cette campagne vient d\'être clôturée ou supprimée depuis un autre poste. Rien n\'a été enregistré.');
       fermerCloture();
       await chargerDonnees();
     }

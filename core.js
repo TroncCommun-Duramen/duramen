@@ -654,6 +654,35 @@ var DuramenCore = (function () {
     });
     return map;
   }
+  // Corriger ou supprimer une grume : comme validerCorrectionGrume(), mais une
+  // campagne clôturée sans l'avoir sciée ne la retient plus. Elle est revenue au stock.
+  function validerRetoucheGrume(grume) {
+    if (grume && grume.id && !grumesADebiter()[grume.id] && !clesGrumesSorties()[grume.id + '_0'])
+      return { ok: true, erreur: '' };
+    return validerCorrectionGrume(grume);
+  }
+
+  // Clôture : que devient une grume non sciée ?
+  var DEVENIR_NON_SCIEE = [
+    ['stock',     'Elle retourne au stock'],
+    ['supprimer', 'Elle est supprimée définitivement']
+  ];
+  // choix : id de grume → { sciee, devenir }. Sans choix, la grume retourne au stock.
+  function bilanNonSciees(choix) {
+    var bilan = { sciees: [], stock: [], supprimer: [] };
+    Object.keys(choix).forEach(function (id) {
+      if (choix[id].sciee) bilan.sciees.push(id);
+      else bilan[choix[id].devenir === 'supprimer' ? 'supprimer' : 'stock'].push(id);
+    });
+    return bilan;
+  }
+  // Lignes de la confirmation, avec le nom de chaque grume supprimée
+  function texteNonSciees(bilan, nomDe) {
+    var n = bilan.stock.length, s = bilan.supprimer.length;
+    return (n ? '\n' + n + (n > 1 ? ' grumes non sciées retournent' : ' grume non sciée retourne') + ' au stock.' : '')
+      + (s ? '\nSuppression définitive : ' + bilan.supprimer.map(nomDe).join(', ') + '.' : '');
+  }
+
   // Grumes de la plus urgente à la moins urgente à débiter
   function grumesParUrgence(liste) {
     var now = new Date();
@@ -786,6 +815,8 @@ var DuramenCore = (function () {
     volumeSortie: volumeSortie, volumePiece: volumePiece, clesGrumesSorties: clesGrumesSorties,
     campagneCloturee: campagneCloturee, campagnesOuvertes: campagnesOuvertes,
     grumesADebiter: grumesADebiter, grumesParUrgence: grumesParUrgence,
+    validerRetoucheGrume: validerRetoucheGrume,
+    DEVENIR_NON_SCIEE: DEVENIR_NON_SCIEE, bilanNonSciees: bilanNonSciees, texteNonSciees: texteNonSciees,
     texteDemande: texteDemande, texteProduit: texteProduit,
     debitsDuChoix: debitsDuChoix, recalculerDebitsAuto: recalculerDebitsAuto,
     produitsDepuisDemande: produitsDepuisDemande, produitValide: produitValide,

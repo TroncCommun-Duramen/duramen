@@ -563,8 +563,8 @@ function bAfficherGrumes() {
       cellEtat.appendChild(bouton('b-btn b-btn-ghost b-btn-petit', 'Placer sur la carte',
         (function (id) { return function () { bOuvrirPlacerPosition(id); }; })(g.id)));
     }
-    // Correction possible tant que la grume n'est dans aucune campagne
-    if (DuramenCore.validerCorrectionGrume(g).ok) {
+    // Correction possible tant que la grume n'est dans aucune campagne en cours
+    if (DuramenCore.validerRetoucheGrume(g).ok) {
       cellEtat.appendChild(bouton('b-btn b-btn-ghost b-btn-petit', 'Corriger',
         (function (id) { return function () { bOuvrirCorrectionGrume(id); }; })(g.id)));
     }
@@ -838,7 +838,7 @@ function bTexteDateCorrection(iso) { return iso ? fmtDate(iso) : 'inconnue'; }
 function bOuvrirCorrectionGrume(id) {
   var g = lots.find(function (x) { return x.id === id; });
   if (!g) { bShowToast('Cette grume n\'est plus dans la liste.', true); return; }
-  var verif = DuramenCore.validerCorrectionGrume(g);
+  var verif = DuramenCore.validerRetoucheGrume(g);
   if (!verif.ok) { bShowToast(verif.erreur, true); return; }
   var vu    = bEtatGrume(g);
   var avant = DuramenCore.mesuresGrume(g);
@@ -989,7 +989,7 @@ async function bEnregistrerCorrection(g, vu, n) {
     if (!await bChargerDonnees({ interne: true })) { bShowToast('Pas de réseau : la correction se fait avec réseau.', true); return; }
     var frais = lots.find(function (x) { return x.id === g.id; });
     if (!frais) { bShowToast('Cette grume n\'est plus dans la base. Rien n\'a été enregistré.', true); bFermerModale(); return; }
-    var verif = DuramenCore.validerCorrectionGrume(frais);
+    var verif = DuramenCore.validerRetoucheGrume(frais);
     if (!verif.ok) { bShowToast(verif.erreur + ' Rien n\'a été enregistré.', true); bFermerModale(); return; }
     if (bEtatGrume(frais) !== vu) {
       bShowToast('Cette grume vient d\'être corrigée depuis un autre poste. Vérifiez, puis enregistrez de nouveau.', true);
@@ -1044,7 +1044,7 @@ async function bSupprimerGrume(id, vu) {
     if (!await bChargerDonnees({ interne: true })) { bShowToast('Pas de réseau : la suppression se fait avec réseau.', true); return; }
     var frais = lots.find(function (x) { return x.id === id; });
     if (!frais) { bFermerModale(); bShowToast('Cette grume n\'existe plus.', true); return; }
-    var verif = DuramenCore.validerCorrectionGrume(frais);
+    var verif = DuramenCore.validerRetoucheGrume(frais);
     if (!verif.ok) { bFermerModale(); bShowToast(verif.erreur.replace('se corrige', 'se supprime') + ' Rien n\'a été supprimé.', true); return; }
     if (bEtatGrume(frais) !== vu) {
       bShowToast('Cette grume vient d\'être corrigée depuis un autre poste. Vérifiez avant de la supprimer.', true);
@@ -1650,13 +1650,21 @@ function bSaisieRealise(g, etat) {
   lab.appendChild(el('span', '', 'Grume sciée'));
   zone.appendChild(lab);
   var liste = el('div', 'b-debit-liste' + (etat.sciee ? '' : ' hidden'));
-  var note  = el('div', 'b-note' + (etat.sciee ? ' hidden' : ''), 'Non sciée : la grume reste en stock brut.');
+  // Non sciée : retour au stock (par défaut) ou suppression définitive
+  var selDev = document.createElement('select');
+  selDev.className = 'b-input';
+  DuramenCore.DEVENIR_NON_SCIEE.forEach(function (t) {
+    var o = el('option', '', t[1]); o.value = t[0]; if (etat.devenir === t[0]) o.selected = true; selDev.appendChild(o);
+  });
+  selDev.onchange = function () { etat.devenir = selDev.value; sauverClotDraft(); };
+  var devenir = bChamp('Que devient cette grume ?', selDev);
+  devenir.classList.toggle('hidden', etat.sciee);
   zone.appendChild(liste);
-  zone.appendChild(note);
+  zone.appendChild(devenir);
   cb.onchange = function () {
     etat.sciee = cb.checked;
     liste.classList.toggle('hidden', !cb.checked);
-    note.classList.toggle('hidden', cb.checked);
+    devenir.classList.toggle('hidden', cb.checked);
     sauverClotDraft();
   };
 
@@ -1703,6 +1711,17 @@ function bSaisieRealise(g, etat) {
   return zone;
 }
 
+// Grumes non sciées à supprimer, une fois la campagne clôturée ou retirée.
+// Un refus ou une coupure laisse la grume dans le stock : on la nomme.
+async function bSupprimerNonSciees(ids) {
+  var restees = [];
+  for (var i = 0; i < ids.length; i++) {
+    try { await bSbRpc('supprimer_grume', { p_id: ids[i], p_source: 'bureau' }); }
+    catch (err) { if (!/INTROUVABLE/.test(err.message || '')) restees.push(ids[i]); }
+  }
+  return restees;
+}
+
 async function bValiderCloture(c) {
   bShowLoading(true);
   try {
@@ -1722,14 +1741,16 @@ async function bValiderCloture(c) {
       vider(document.getElementById('b-modales')); bRendre(); return;
     }
     var sorties = clesGrumesSorties();
+    var bilan = DuramenCore.bilanNonSciees(clotDraft.grumes);
+    var nomDe = function (id) { return nomGrume(lots.find(function (x) { return x.id === id; })); };
     var jourSciage = clotDraft.date_sciage || '';
-    if (!jourSciage || jourSciage > jourISO() || jourSciage < '2000-01-01') {
+    if (bilan.sciees.length && (!jourSciage || jourSciage > jourISO() || jourSciage < '2000-01-01')) {
       bShowToast('Indiquez la date du sciage (aujourd\'hui ou un jour passé).', true); return;
     }
     // Aujourd'hui : l'heure réelle. Un autre jour : midi, pour que la date ne glisse pas d'un jour.
     var now = jourSciage === jourISO() ? new Date() : new Date(jourSciage + 'T12:00:00');
     var envoi = [];
-    var nbProduits = 0, nbNonSciees = 0;
+    var nbProduits = 0;
     var ids = Object.keys(clotDraft.grumes);
     for (var i = 0; i < ids.length; i++) {
       var etat = clotDraft.grumes[ids[i]];
@@ -1739,7 +1760,7 @@ async function bValiderCloture(c) {
         bOuvrirCloture(c);
         return;
       }
-      if (!etat.sciee) { nbNonSciees++; continue; }
+      if (!etat.sciee) continue;
       if (etat.produits.some(function (p) { return p.quantite > 0 && !produitValide(p); })) {
         bShowToast('Grume ' + g.nom + ' : un produit a des cotes incomplètes.', true); return;
       }
@@ -1771,20 +1792,36 @@ async function bValiderCloture(c) {
         date_iso:     now.toISOString()
       });
     }
-    if (envoi.length === 0) {
-      bShowToast('Aucune grume sciée. Si le sciage n\'a pas eu lieu, supprimez la campagne.', true); return;
+    var reservees = DuramenCore.grumesReservees();
+    var bloquee   = bilan.supprimer.find(function (id) { return reservees[id]; });
+    if (bloquee) {
+      bShowToast('Grume ' + nomDe(bloquee) + ' : elle est réservée pour le projet « ' + reservees[bloquee].projet
+        + ' ». Libérez d\'abord le bois (onglet Projets).', true); return;
     }
     bShowLoading(false);
-    if (!confirm('Clôturer la campagne ?\n' + envoi.length + ' grume(s) sciée(s) → ' + nbProduits + ' pièce(s) en stock produits.'
-      + (nbNonSciees ? '\n' + nbNonSciees + ' grume(s) non sciée(s) restent en stock brut.' : '')
-      + '\nLa clôture est définitive.')) return;
+    var aucuneSciee = envoi.length === 0;
+    if (!confirm((aucuneSciee
+        ? 'Aucune grume n\'a été sciée. Retirer la campagne « ' + (c.nom || '') + ' » ?'
+        : 'Clôturer la campagne ?\n' + envoi.length + ' grume(s) sciée(s) → ' + nbProduits + ' pièce(s) en stock produits.')
+      + DuramenCore.texteNonSciees(bilan, nomDe)
+      + (aucuneSciee ? '' : '\nLa clôture est définitive.'))) return;
     bShowLoading(true);
-    await bSbInsert('extractions', envoi);
+    // Rien de scié : la campagne est retirée, ses grumes sont libérées
+    if (aucuneSciee) await bSbDelete('campagnes', c.id);
+    else await bSbInsert('extractions', envoi);
     effacerLocal(cleBrouillonCloture());
     vider(document.getElementById('b-modales'));
+    var noms = {};
+    bilan.supprimer.forEach(function (id) { noms[id] = nomDe(id); });
+    var restees = await bSupprimerNonSciees(bilan.supprimer);
     await bChargerDonnees({ interne: true });
-    bSwitchTab('produits');
-    bShowToast('Campagne clôturée : ' + nbProduits + ' pièce(s) en stock produits.');
+    if (!aucuneSciee) bSwitchTab('produits');
+    if (restees.length) {
+      bShowToast((aucuneSciee ? 'Campagne retirée' : 'Campagne clôturée') + ', mais pas supprimée : '
+        + restees.map(function (id) { return noms[id]; }).join(', ') + '. Toujours dans le stock : bouton « Corriger » pour la supprimer.', true);
+    } else {
+      bShowToast(aucuneSciee ? 'Campagne retirée.' : 'Campagne clôturée : ' + nbProduits + ' pièce(s) en stock produits.');
+    }
   } catch (err) {
     if (err.reseau) bShowToast('Pas de réseau : la clôture n\'a pas été envoyée. Votre saisie est gardée.', true);
     else if (/GRUME DÉJÀ SORTIE|STOCK INSUFFISANT/.test(err.message)) {
@@ -1793,7 +1830,7 @@ async function bValiderCloture(c) {
       if (campagnes.some(function (x) { return x.id === c.id; }) && !campagneCloturee(c)) bOuvrirCloture(c);
       else { vider(document.getElementById('b-modales')); bRendre(); }
     } else if (/23503/.test(err.message)) {
-      bShowToast('Cette campagne vient d\'être supprimée depuis un autre poste. Rien n\'a été enregistré.', true);
+      bShowToast('Cette campagne vient d\'être clôturée ou supprimée depuis un autre poste. Rien n\'a été enregistré.', true);
       effacerLocal(cleBrouillonCloture());
       vider(document.getElementById('b-modales'));
       await bChargerDonnees({ interne: true });
