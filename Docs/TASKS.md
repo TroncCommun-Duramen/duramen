@@ -119,6 +119,22 @@ Plus tard : plan IGN dessiné sur mesure (tuiles vectorielles) ; signaler les po
 
 ---
 
+## Scan du 27 décembre 2026 — en attente de l'accord du porteur
+
+| Ordre | À faire | Où |
+|-------|---------|----|
+| 1a | « Délai de débit dépassé » illisible sur mobile (texte clair sur fond clair) | `ui.css` |
+| 1b | Clôture mobile : la date de sciage future n'est pas refusée (`jourLocalISO()` appelée sans date) ; le bureau la refuse | `app.js` |
+| 1c | Bureau : cartes des campagnes et des projets trop hautes (`.b-carte` sert aussi à la carte géographique) | `bureau/ui.css`, `bureau/app.js` |
+| 1d | Export métropole : « Rangement » et « Débit externalisé » toujours à « Standard » et « Non » (la base ne transmet pas ces champs) | Supabase, `bureau/app.js` |
+| 2a | Réservation de bois pour un projet (branche `feat/reservation-projet`) : refuser le changement d'essence d'une grume réservée | Supabase |
+| 2b | Réservation : une lecture en échec ne doit pas bloquer le bureau | `bureau/app.js` |
+| 2c | Réservation : ajouter la table à la base, puis mettre en ligne | Supabase, puis `main` |
+| 3 | Nettoyage : 338 lignes de styles écrasés (91 écrans comparés, affichage identique), environ 100 lignes en double entre mobile et bureau, environ 20 lignes inutilisées | `ui.css`, `bureau/ui.css`, `app.js`, `bureau/app.js`, `core.js` (ajouts) |
+| — | À vérifier sur le terrain : les 28 grumes saisies depuis le 24 nov. (Nantes, Saint-Sébastien) n'ont pas de position GPS | Terrain |
+
+---
+
 ## Tâches en cours
 
 Suites de la fusion du 3 nov. 2026 :

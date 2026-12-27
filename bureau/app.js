@@ -243,7 +243,7 @@ async function bTentativeConnexion() {
 function bDeconnecter() {
   localStorage.removeItem('duramen_bureau_session');
   bCommune = null; lots = []; extractions = []; campagnes = []; reservations = [];
-  bMetroGrumes = []; bMetroProduits = [];
+  bMetroGrumes = []; bMetroProduits = []; bMetroReserve = { grumes: {}, produits: {} };
   vider(document.getElementById('b-modales'));
   document.getElementById('b-connexion').classList.remove('hidden');
   document.getElementById('b-app').classList.add('hidden');
@@ -292,7 +292,8 @@ async function bChargerDonnees(options) {
       bSbSelect('grumes',      'commune_code=eq.' + code + '&order=created_at.desc'),
       bSbSelect('extractions', 'commune_code=eq.' + code + '&order=created_at.desc'),
       bSbSelect('campagnes',   'commune_code=eq.' + code + '&order=created_at.desc'),
-      bSbSelect('reservations', 'commune_code=eq.' + code + '&order=created_at.desc')
+      // Jamais bloquant : la base refuse de toute façon de sortir du bois réservé
+      bSbSelect('reservations', 'commune_code=eq.' + code + '&order=created_at.desc').catch(function () { return null; })
     ]);
     if (!bCommune || bCommune.code !== pour) return false;   // déconnexion entre-temps
     lots = (r[0] || []).map(function (l) { return Object.assign({}, l, { grumes: l.grumes || [] }); });
@@ -312,19 +313,19 @@ async function bChargerDonnees(options) {
     } catch (e3) { /* on garde les listes déjà chargées */ }
     extractions = r[1] || [];
     campagnes   = r[2] || [];
-    reservations = r[3] || [];
+    if (r[3]) reservations = r[3];   // lecture en échec : on garde les dernières connues
     bDernierChargement = Date.now();
     bBandeauReseau(false);
     // Métropole : lecture seule, ne bloque jamais le travail de la commune
     try {
       var m = await Promise.all([
-        bSbSelect('rpc/grumes_en_stock_partagees', ''),
+        bSbSelect('rpc/grumes_en_stock_metropole', ''),
         bSbSelect('rpc/produits_partages', ''),
-        bSbSelect('rpc/bois_reserve_partage', '')
+        bSbSelect('rpc/bois_reserve_partage', '').catch(function () { return null; })
       ]);
       bMetroGrumes   = m[0] || [];
       bMetroProduits = bNormaliserProduitsPartages(m[1]);
-      bMetroReserve  = { grumes: {}, produits: {} };
+      if (m[2]) bMetroReserve = { grumes: {}, produits: {} };
       (m[2] || []).forEach(function (x) {
         if (x.grume_id) bMetroReserve.grumes[x.grume_id] = true;
         else bMetroReserve.produits[x.cle] = parseFloat(x.quantite) || 0;
@@ -688,7 +689,7 @@ async function bOuvrirPlacerPosition(id) {
   if (!g) { bShowToast('Cette grume n\'est plus dans la liste.', true); return; }
   var md = bOuvrirModale('Placer ' + nomGrume(g) + ' sur la carte',
     'Cliquez à l\'endroit où l\'arbre a été abattu. Les points gris sont les autres grumes de la commune.', true);
-  var carteEl = el('div', 'b-carte');
+  var carteEl = el('div', 'b-plan');
   md.corps.appendChild(carteEl);
   var info = el('div', 'b-synthese', 'Aucun point choisi.');
   var choix = null;
@@ -1131,6 +1132,7 @@ async function bEnregistrerCorrection(g, vu, n) {
   } catch (err) {
     var m = err.message || '';
     if (err.reseau)                  bShowToast('Pas de réseau : rien n\'a été enregistré. Réessayez avec réseau.', true);
+    else if (/POUR UN PROJET/.test(m)) bShowToast('Cette grume est réservée pour un projet : son essence ne change pas. Libérez d\'abord le bois (onglet Projets).', true);
     else if (/CAMPAGNE/.test(m))     { bShowToast('Cette grume vient d\'entrer dans une campagne de sciage : elle ne se corrige plus.', true); bFermerModale(); await bChargerDonnees({ interne: true }); }
     else if (/SORTIE/.test(m))       { bShowToast('Cette grume vient de sortir du stock : elle ne se corrige plus.', true); bFermerModale(); await bChargerDonnees({ interne: true }); }
     else if (/INTROUVABLE/.test(m))  bShowToast('Grume introuvable : rechargez la page.', true);

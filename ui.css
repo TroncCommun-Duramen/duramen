@@ -2648,6 +2648,8 @@ a.btn-home {
 .badge-etat-mauvais::before { background-image: var(--hachures-ardoise); }
 /* Date de débit : texte indigo, sans pastille */
 .badge-urgence { background: none; border: none; padding: 0; text-transform: none; letter-spacing: .02em; font-size: 14px; }
+/* Délai dépassé : texte rouge (27 déc. 2026 ; il était resté blanc, donc invisible) */
+.badge-urgence-depasse { color: var(--rouge); }
 
 /* Extraction */
 .info-box { background: none; border: none; color: var(--cendre); padding: 0; font-size: 14px; }
