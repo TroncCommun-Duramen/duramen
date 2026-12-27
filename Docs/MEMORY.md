@@ -17,6 +17,17 @@ Règles du porteur (25 nov. 2026) :
 
 ---
 
+## Session 27 décembre 2026 (matin) — Scan de l'app, historique réécrit
+
+Aucun changement dans l'app : cache **v96**, même contenu (un seul commentaire modifié dans `bureau/app.js`).
+
+- **Historique du dépôt réécrit** le 27 décembre, à la demande du porteur. Le contenu, les dates et les auteurs sont les mêmes ; **tous les numéros de version (commits) ont changé**. Ceux cités dans les documents avant cette date ne correspondent plus.
+- **Règle** : une copie du dépôt faite avant le 27 décembre ne se met pas à jour par `git pull`. Faire `git fetch` puis `git reset --hard origin/main`, ou recopier le dépôt.
+- **Scan complet** (mobile, bureau, base) : résultats dans [[TASKS]], « Scan du 27 décembre 2026 ». En attente de l'accord du porteur.
+- **Décision du porteur** : les codes d'accès des communes ne changent pas.
+
+---
+
 ## Session 27 novembre 2026 (14 h 45 – 14 h 55) — Date réelle du sciage
 
 Mis en ligne vers 14 h 50 : `main` de `duramen`, commit `bf823bc` (cache **v96**). Session Feature (`app.js`, `bureau/app.js`, `sw.js`).

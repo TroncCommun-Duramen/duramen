@@ -254,6 +254,14 @@ HH:MM — [commit: abc1234] résultat final
 
 ---
 
+## Session 2026-12-27
+
+10:07 — Scan profond de l'application : lignes à supprimer, intégrer « Disponibilité du bois pour projet ». Analyse seule, accord attendu avant toute action
+10:33 — Ne pas changer les codes d'accès ; nettoyer l'historique du dépôt
+10:41 — Accord : historique réécrit, coffre Obsidian mis à jour
+
+---
+
 ## Voir aussi
 
 - [[MEMORY]] — synthèse des décisions issues des sessions

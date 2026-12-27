@@ -70,6 +70,10 @@ Envoyer ce message à Claude Code avant de terminer une session :
 - **Règle** : ne pas compter sur un service public (OpenStreetMap, IGN) pour retrouver le nom d'un parc à partir d'un point. Il donne la rue et le quartier ; le parc se nomme à la saisie, ou se cherche par son contour.
 - **Pourquoi** : essais du 25 nov. 2026 au milieu du Jardin des Plantes : le service rend le nom d'une allée, jamais celui du parc.
 
+### Codes d'accès dans les documents *(27 déc. 2026)*
+- **Règle** : ne jamais écrire un code d'accès dans un fichier du dépôt, un commentaire ou une légende de version. Écrire « le code de [commune] ».
+- **Pourquoi** : le dépôt est public, et un texte retiré d'un document reste lisible dans ses anciennes versions.
+
 ## Règles à compléter au fil du projet
 
 | Date | Contexte | Règle apprise |
