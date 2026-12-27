@@ -314,7 +314,7 @@ async function bChargerDonnees(options) {
     // Métropole : lecture seule, ne bloque jamais le travail de la commune
     try {
       var m = await Promise.all([
-        bSbSelect('rpc/grumes_en_stock_partagees', ''),
+        bSbSelect('rpc/grumes_en_stock_metropole', ''),
         bSbSelect('rpc/produits_partages', '')
       ]);
       bMetroGrumes   = m[0] || [];
@@ -668,7 +668,7 @@ async function bOuvrirPlacerPosition(id) {
   if (!g) { bShowToast('Cette grume n\'est plus dans la liste.', true); return; }
   var md = bOuvrirModale('Placer ' + nomGrume(g) + ' sur la carte',
     'Cliquez à l\'endroit où l\'arbre a été abattu. Les points gris sont les autres grumes de la commune.', true);
-  var carteEl = el('div', 'b-carte');
+  var carteEl = el('div', 'b-plan');
   md.corps.appendChild(carteEl);
   var info = el('div', 'b-synthese', 'Aucun point choisi.');
   var choix = null;
