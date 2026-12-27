@@ -518,8 +518,91 @@ var DuramenCore = (function () {
     return (parseFloat(diametre) || 0) >= lim;
   }
 
+  // ═══ Bois réservé pour un projet (ajouts du 24 déc. 2026) ═══
+  // Ajouts uniquement : aucune fonction existante n'est modifiée.
+  // `reservations` (table Supabase) : { id, projet, lieu, essence, volume_besoin,
+  // epaisseur_mm, grumes: [{grume_id, nom}], produits: [{cle, quantite}] }.
+  // Une grume réservée garde son projet au sciage : toutes ses planches lui
+  // restent. La base applique les mêmes règles et tranche en dernier.
+
+  // Ce qui reste réservé, réservation par réservation (les terminées sont omises) :
+  // [{ reservation, grumes: [grume], produits: [{ ligne, quantite }] }]
+  function getReservations() {
+    var res      = (typeof reservations !== 'undefined') ? (reservations || []) : [];
+    if (res.length === 0) return [];
+    var lotsData = (typeof lots !== 'undefined') ? lots : [];
+    var extsData = (typeof extractions !== 'undefined') ? extractions : [];
+    var sorties  = clesGrumesSorties();
+    var stock    = getStockProduits();
+    var origine  = {};   // id du sciage → clés des grumes sciées
+    extsData.forEach(function (ex) { if (ex.type_sortie === 'sciage') origine[ex.id] = ex.grumes_keys || []; });
+    var reserveParGrume = {};   // clé de grume → id de réservation
+    res.forEach(function (r) {
+      (r.grumes || []).forEach(function (g) { reserveParGrume[g.grume_id + '_0'] = r.id; });
+    });
+
+    return res.map(function (r) {
+      var grumes = (r.grumes || []).map(function (g) {
+        return lotsData.find(function (l) { return l.id === g.grume_id; });
+      }).filter(function (g) { return g && !sorties[g.id + '_0']; });
+
+      var produits = [];
+      stock.forEach(function (l) {
+        var titulaire = (origine[l.cle.split('_')[0]] || []).map(function (k) { return reserveParGrume[k]; })
+          .find(function (x) { return !!x; });
+        if (titulaire) {
+          if (titulaire === r.id) produits.push({ ligne: l, quantite: l.restant });
+          return;
+        }
+        var demande = (r.produits || []).reduce(function (s, p) { return s + (p.cle === l.cle ? (parseFloat(p.quantite) || 0) : 0); }, 0);
+        if (!demande) return;
+        var pris = extsData.reduce(function (s, ex) {
+          if (ex.reservation_id !== r.id || !Array.isArray(ex.produits)) return s;
+          return s + ex.produits.reduce(function (t, p) { return t + (p.cle === l.cle ? (parseFloat(p.quantite) || 0) : 0); }, 0);
+        }, 0);
+        var q = Math.min(l.restant, demande - pris);
+        if (q > 0) produits.push({ ligne: l, quantite: q });
+      });
+      return { reservation: r, grumes: grumes, produits: produits };
+    }).filter(function (x) { return x.grumes.length > 0 || x.produits.length > 0; });
+  }
+
+  // Grumes réservées et encore en stock : id de grume → réservation
+  function grumesReservees() {
+    var map = {};
+    getReservations().forEach(function (x) {
+      x.grumes.forEach(function (g) { map[g.id] = x.reservation; });
+    });
+    return map;
+  }
+
+  // Stock de produits encore libre : mêmes lignes que getStockProduits(),
+  // `restant` et `volumeRestant` ramenés à ce qui n'est pas réservé.
+  function getStockProduitsLibres() {
+    var pris = {};
+    getReservations().forEach(function (x) {
+      x.produits.forEach(function (p) { pris[p.ligne.cle] = (pris[p.ligne.cle] || 0) + p.quantite; });
+    });
+    return getStockProduits().map(function (l) {
+      var libre = Math.max(0, l.restant - (pris[l.cle] || 0));
+      return Object.assign({}, l, {
+        restant:       libre,
+        volumeRestant: l.restant > 0 ? l.volumeRestant * libre / l.restant : 0
+      });
+    }).filter(function (l) { return l.restant > 0; });
+  }
+
+  // Volume de bois scié attendu d'une grume, dans l'épaisseur voulue (plot)
+  function volumeScieAttendu(grume, epaisseurMm) {
+    return estimerDebit(grume, { type: 'plot', epaisseur_mm: epaisseurMm }).volume;
+  }
+
   // ─── API publique ─────────────────────────────────────────────────────────
   return {
+    getReservations:        getReservations,
+    grumesReservees:        grumesReservees,
+    getStockProduitsLibres: getStockProduitsLibres,
+    volumeScieAttendu:      volumeScieAttendu,
     debitExternalise:      debitExternalise,
     ETATS_GRUME:           ETATS_GRUME,
     libelleEtatGrume:      libelleEtatGrume,

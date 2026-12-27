@@ -69,6 +69,7 @@ async function sbInsert(table, data, options) {
 }
 // ═══════════ DONNEES ═══════════
 var lots = [], extractions = [], campagnes = [];
+var reservations = [];   // bois réservé pour un projet (bureau), lu par DuramenCore
 
 // ESSENCES_INFO est dans core.js → DuramenCore.ESSENCES_INFO
 
@@ -275,6 +276,11 @@ async function chargerDonnees(options) {
     var rawLots = await sbSelect('grumes', 'commune_code=eq.' + code + '&order=created_at.desc');
     var rawExt  = await sbSelect('extractions', 'commune_code=eq.' + code + '&order=created_at.desc');
     var rawCamp = await sbSelect('campagnes', 'commune_code=eq.' + code + '&order=created_at.desc');
+    // Bois réservé pour un projet : jamais bloquant, la base refuse de toute façon
+    try {
+      reservations = (await sbSelect('reservations', 'commune_code=eq.' + code + '&order=created_at.desc')) || [];
+      localStorage.setItem('duramen_reservations_cache', JSON.stringify(reservations));
+    } catch (eRes) { reservations = lireJSONLocal('duramen_reservations_cache') || []; }
     // Noms ajoutés par la commune (« Autre ») et réglages : jamais bloquants
     try {
       nomsPerso = await sbSelect('noms_personnalises', 'commune_code=eq.' + code + '&select=type,nom&order=nom.asc');
@@ -319,6 +325,7 @@ async function chargerDonnees(options) {
       lots        = JSON.parse(cachedLots);
       extractions = cachedExt ? JSON.parse(cachedExt) : [];
       campagnes   = lireJSONLocal('duramen_campagnes_cache') || [];
+      reservations = lireJSONLocal('duramen_reservations_cache') || [];
       chargerNomsEtReglagesCache();
       majListesSaisie();
       mettreAJourHeaderStats();
@@ -583,9 +590,10 @@ function construireContenuGrumeSelSheet() {
   // extrait disparaît. Le lot reste en base pour le bilan et l'historique.
   var extraites = clesGrumesExtraites();
   var reservees = grumesADebiter();
+  var projets   = DuramenCore.grumesReservees();
   var lotsFiltrés = lots.filter(function (l) {
     if (!l.grumes || l.grumes.length === 0) return false;
-    if (reservees[l.id]) return false;
+    if (reservees[l.id] || projets[l.id]) return false;
     if (extEssFiltre && l.essence !== extEssFiltre) return false;
     return l.grumes.some(function (g, gi) { return !extraites[l.id + '_' + gi]; });
   });
@@ -638,6 +646,13 @@ function construireContenuGrumeSelSheet() {
       });
       Object.assign(allVolMap, volMap);
     });
+  }
+
+  var nbProjets = Object.keys(projets).length;
+  if (nbProjets) {
+    content.appendChild(cel('div', 'ext-empty', nbProjets > 1
+      ? nbProjets + ' grumes réservées pour un projet ne sont pas proposées.'
+      : '1 grume réservée pour un projet n\'est pas proposée.'));
   }
 
   var volTotalEl = cel('div', 'grume-sel-vol-total hidden');
@@ -799,6 +814,11 @@ async function confirmerExtractionDest() {
       showError(refus[0]);
       await chargerDonnees();
       afficherExtraction();
+    } else if (/POUR UN PROJET/.test(err.message)) {
+      showError('Une grume choisie est réservée pour un projet. Rien n\'a été enregistré.');
+      extGrumesSel = [];
+      await chargerDonnees();
+      afficherExtraction();
     } else if (/GRUME RÉSERVÉE|GRUME DÉJÀ SORTIE/.test(err.message)) {
       // Un autre poste a sorti cette grume, ou l'a mise dans une campagne
       showError('Une grume choisie vient d\'être sortie ou mise dans une campagne de sciage depuis un autre poste. Rien n\'a été enregistré.');
@@ -826,20 +846,22 @@ function volumePiece(l) {
 // Sélection en cours : [{ ligne, quantite }]
 function selectionProduits() {
   var stock = {};
-  DuramenCore.getStockProduits().forEach(function (l) { stock[l.cle] = l; });
+  DuramenCore.getStockProduitsLibres().forEach(function (l) { stock[l.cle] = l; });
   return Object.keys(extProduitsSel)
     .filter(function (k) { return extProduitsSel[k] > 0 && stock[k]; })
     .map(function (k) { return { ligne: stock[k], quantite: extProduitsSel[k] }; });
 }
 
 function afficherExtractionProduits(panel) {
-  var lignes = DuramenCore.getStockProduits();
+  var lignes = DuramenCore.getStockProduitsLibres();
   var sec = cel('div', 'ext-section');
   sec.appendChild(cel('div', 'ext-section-title', 'Produits à sortir'));
 
   if (lignes.length === 0) {
     sec.appendChild(cel('div', 'ext-empty',
-      'Aucun produit bois en stock. Les produits arrivent à la clôture d\'une campagne de sciage.'));
+      DuramenCore.getStockProduits().length
+        ? 'Tous les produits bois en stock sont réservés pour un projet.'
+        : 'Aucun produit bois en stock. Les produits arrivent à la clôture d\'une campagne de sciage.'));
     panel.appendChild(sec);
     return;
   }
@@ -896,7 +918,7 @@ function rendreListeProduitsExt(liste, lignes) {
       header.appendChild(cel('div', 'histo-lot-nom', l.essence + ' · ' + texteProduit(l)));
       header.appendChild(cel('div', 'histo-lot-vol', (l.volumeRestant || 0).toFixed(3) + ' m³'));
       card.appendChild(header);
-      card.appendChild(cel('div', 'histo-essence-meta', 'En stock : ' + l.restant
+      card.appendChild(cel('div', 'histo-essence-meta', 'Disponible : ' + l.restant
         + (l.type === 'avive' ? ' pièce(s)' : ' planche(s)') + (l.grume_nom ? ' · grume ' + l.grume_nom : '')));
       var badges = cel('div', 'histo-badges');
       badges.appendChild(creerBadgeSechage(l.dateSecAir));
@@ -947,6 +969,10 @@ function majSyntheseProduits() {
 
 async function confirmerExtractionProduits() {
   function verifier() {
+    var libres = {};
+    DuramenCore.getStockProduitsLibres().forEach(function (l) { libres[l.cle] = l.restant; });
+    if (Object.keys(extProduitsSel).some(function (k) { return extProduitsSel[k] > (libres[k] || 0); }))
+      return { ok: false, erreur: 'Une partie de ce bois est réservée pour un projet ou sortie. Refaites votre choix.' };
     return DuramenCore.validerSortieProduits(selectionProduits().map(function (x) {
       return { cle: x.ligne.cle, quantite: x.quantite };
     }));
@@ -998,7 +1024,12 @@ async function confirmerExtractionProduits() {
     showToastSucces('Sortie de produits enregistrée.');
   } catch (err) {
     if (err.reseau) showError('Pas de réseau : la sortie se fait avec réseau.');
-    else if (/STOCK PRODUIT INSUFFISANT|PRODUIT INTROUVABLE/.test(err.message)) {
+    else if (/POUR UN PROJET/.test(err.message)) {
+      showError('Une partie de ce bois est réservée pour un projet. Rien n\'a été enregistré.');
+      extProduitsSel = {};
+      await chargerDonnees();
+      afficherExtraction();
+    } else if (/STOCK PRODUIT INSUFFISANT|PRODUIT INTROUVABLE/.test(err.message)) {
       showError('Le stock de produits a changé entre-temps. Rien n\'a été enregistré.');
       await chargerDonnees();
       afficherExtraction();
@@ -1625,6 +1656,7 @@ function ouvrirCorrectionGrume(g) {
       showToastSucces(nomAfficheGrume(g) + ' corrigée.');
     } catch (err) {
       if (err.reseau) showError('Pas de réseau : la correction se fait avec réseau.');
+      else if (/POUR UN PROJET/.test(err.message)) showError('Cette grume est réservée pour un projet : son essence ne change pas. La réservation s\'annule dans la version bureau.');
       else if (/CAMPAGNE/.test(err.message)) showError('Cette grume vient d\'entrer dans une campagne de sciage : elle ne se corrige plus.');
       else if (/SORTIE/.test(err.message)) showError('Cette grume est sortie du stock : elle ne se corrige plus.');
       else if (/INTROUVABLE/.test(err.message)) showError('Grume introuvable : rechargez la page.');
@@ -1686,6 +1718,7 @@ async function supprimerGrume(g, fermer) {
     showToastSucces(nomAfficheGrume(g) + ' supprimée.');
   } catch (err) {
     if (err.reseau) showError('Pas de réseau : la suppression se fait avec réseau.');
+    else if (/POUR UN PROJET/.test(err.message)) showError('Cette grume est réservée pour un projet : elle ne se supprime pas. La réservation s\'annule dans la version bureau.');
     else if (/CAMPAGNE/.test(err.message)) showError('Cette grume vient d\'entrer dans une campagne de sciage : elle ne se supprime plus.');
     else if (/SORTIE/.test(err.message)) showError('Cette grume est sortie du stock : elle ne se supprime plus.');
     else if (/INTROUVABLE/.test(err.message)) { if (fermer) fermer(); await chargerDonnees(); showError('Cette grume n\'existe plus.'); }
@@ -1977,6 +2010,8 @@ function creerLigneChoixDebit(g) {
   badges.appendChild(creerBadgeUrgence(g));
   creerBadgesEtatGrume(g).forEach(function (b) { badges.appendChild(b); });
   row.appendChild(badges);
+  var projet = DuramenCore.grumesReservees()[g.id];
+  if (projet) row.appendChild(cel('div', 'histo-essence-meta', 'Réservée pour le projet : ' + projet.projet));
   if (!debitOk.ok) {
     row.appendChild(cel('div', 'info-box', debitOk.erreur + ' (Stock › Grumes brutes)'));
     return row;

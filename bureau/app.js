@@ -71,9 +71,11 @@ function bSbRpc(fonction, params) {
 var lots           = [];
 var extractions    = [];
 var campagnes      = [];
+var reservations   = [];   // bois réservé pour un projet, lu par DuramenCore
 var bCommune       = null;
 var bMetroGrumes   = [];
 var bMetroProduits = [];
+var bMetroReserve  = { grumes: {}, produits: {} };   // réservé dans les autres communes
 var bOnglet        = 'grumes';
 var bFeedbackType  = null;
 var bDernierChargement = 0;
@@ -240,8 +242,8 @@ async function bTentativeConnexion() {
 
 function bDeconnecter() {
   localStorage.removeItem('duramen_bureau_session');
-  bCommune = null; lots = []; extractions = []; campagnes = [];
-  bMetroGrumes = []; bMetroProduits = [];
+  bCommune = null; lots = []; extractions = []; campagnes = []; reservations = [];
+  bMetroGrumes = []; bMetroProduits = []; bMetroReserve = { grumes: {}, produits: {} };
   vider(document.getElementById('b-modales'));
   document.getElementById('b-connexion').classList.remove('hidden');
   document.getElementById('b-app').classList.add('hidden');
@@ -289,7 +291,9 @@ async function bChargerDonnees(options) {
     var r = await Promise.all([
       bSbSelect('grumes',      'commune_code=eq.' + code + '&order=created_at.desc'),
       bSbSelect('extractions', 'commune_code=eq.' + code + '&order=created_at.desc'),
-      bSbSelect('campagnes',   'commune_code=eq.' + code + '&order=created_at.desc')
+      bSbSelect('campagnes',   'commune_code=eq.' + code + '&order=created_at.desc'),
+      // Jamais bloquant : la base refuse de toute façon de sortir du bois réservé
+      bSbSelect('reservations', 'commune_code=eq.' + code + '&order=created_at.desc').catch(function () { return null; })
     ]);
     if (!bCommune || bCommune.code !== pour) return false;   // déconnexion entre-temps
     lots = (r[0] || []).map(function (l) { return Object.assign({}, l, { grumes: l.grumes || [] }); });
@@ -309,16 +313,23 @@ async function bChargerDonnees(options) {
     } catch (e3) { /* on garde les listes déjà chargées */ }
     extractions = r[1] || [];
     campagnes   = r[2] || [];
+    if (r[3]) reservations = r[3];   // lecture en échec : on garde les dernières connues
     bDernierChargement = Date.now();
     bBandeauReseau(false);
     // Métropole : lecture seule, ne bloque jamais le travail de la commune
     try {
       var m = await Promise.all([
         bSbSelect('rpc/grumes_en_stock_metropole', ''),
-        bSbSelect('rpc/produits_partages', '')
+        bSbSelect('rpc/produits_partages', ''),
+        bSbSelect('rpc/bois_reserve_partage', '').catch(function () { return null; })
       ]);
       bMetroGrumes   = m[0] || [];
       bMetroProduits = bNormaliserProduitsPartages(m[1]);
+      if (m[2]) bMetroReserve = { grumes: {}, produits: {} };
+      (m[2] || []).forEach(function (x) {
+        if (x.grume_id) bMetroReserve.grumes[x.grume_id] = true;
+        else bMetroReserve.produits[x.cle] = parseFloat(x.quantite) || 0;
+      });
     } catch (e2) { /* la vue métropole garde ses dernières données */ }
     if (!(silencieux && bModaleOuverte())) bRendre();
     return true;
@@ -378,6 +389,12 @@ function grumesLibres() {
   var reservees = grumesADebiter();
   return DuramenCore.getGrumesEnStock().filter(function (g) { return !reservees[g.id]; });
 }
+// Grumes qui peuvent sortir entières : libres, et réservées pour aucun projet.
+// Une grume réservée peut en revanche partir au sciage : elle garde son projet.
+function grumesSortables() {
+  var projets = DuramenCore.grumesReservees();
+  return grumesLibres().filter(function (g) { return !projets[g.id]; });
+}
 function nbGrumesRestantes(essence) {
   return DuramenCore.getGrumesEnStock().filter(function (g) { return g.essence === essence; }).length;
 }
@@ -431,6 +448,8 @@ function bBadgeSechage(dateSec) {
   return el('span', 'b-badge ' + (sec ? 'b-badge-sec' : 'b-badge-sechage'),
     sec ? 'Sec à l\'air' : 'En séchage — sec le ' + fmtDate(dateSec));
 }
+
+function bBadgeProjet(r) { return el('span', 'b-badge b-badge-neutre', 'Réservée — ' + r.projet); }
 
 // ═══════════ RENDU GÉNÉRAL ═══════════
 function bRendre() {
@@ -589,6 +608,7 @@ function bDessinerEssences(grumes) {
 function bAfficherGrumes() {
   var grumes    = grumesParUrgence(DuramenCore.getGrumesEnStock());
   var reservees = grumesADebiter();
+  var projets   = DuramenCore.grumesReservees();
   bDessinerEssences(grumes);
 
   var tbody = document.getElementById('b-grumes-tbody');
@@ -603,6 +623,7 @@ function bAfficherGrumes() {
     else                                      etat = el('span', 'b-badge b-badge-neutre', 'En stock');
     var cellEtat = el('div', 'b-debit-ligne');
     cellEtat.appendChild(etat);
+    if (projets[g.id]) cellEtat.appendChild(bBadgeProjet(projets[g.id]));
     // Grume à ranger à part, débit externe
     bBadgesEtatGrume(g).forEach(function (b) { cellEtat.appendChild(b); });
     // Pas de position GPS à la saisie : on la place à la main sur la carte
@@ -1111,6 +1132,7 @@ async function bEnregistrerCorrection(g, vu, n) {
   } catch (err) {
     var m = err.message || '';
     if (err.reseau)                  bShowToast('Pas de réseau : rien n\'a été enregistré. Réessayez avec réseau.', true);
+    else if (/POUR UN PROJET/.test(m)) bShowToast('Cette grume est réservée pour un projet : son essence ne change pas. Libérez d\'abord le bois (onglet Projets).', true);
     else if (/CAMPAGNE/.test(m))     { bShowToast('Cette grume vient d\'entrer dans une campagne de sciage : elle ne se corrige plus.', true); bFermerModale(); await bChargerDonnees({ interne: true }); }
     else if (/SORTIE/.test(m))       { bShowToast('Cette grume vient de sortir du stock : elle ne se corrige plus.', true); bFermerModale(); await bChargerDonnees({ interne: true }); }
     else if (/INTROUVABLE/.test(m))  bShowToast('Grume introuvable : rechargez la page.', true);
@@ -1153,6 +1175,7 @@ async function bSupprimerGrume(id, vu) {
   } catch (err) {
     var msg = err.message || '';
     if (err.reseau)                    bShowToast('Pas de réseau : rien n\'a été supprimé. Réessayez avec réseau.', true);
+    else if (/POUR UN PROJET/.test(msg)) bShowToast('Cette grume est réservée pour un projet. Annulez d\'abord la réservation (onglet Projets).', true);
     else if (/CAMPAGNE/.test(msg))     { bFermerModale(); bShowToast('Cette grume vient d\'entrer dans une campagne de sciage : elle ne se supprime plus.', true); }
     else if (/SORTIE/.test(msg))       { bFermerModale(); bShowToast('Cette grume vient de sortir du stock : elle ne se supprime plus.', true); }
     else if (/INTROUVABLE/.test(msg))  { bFermerModale(); bShowToast('Cette grume n\'existe plus.', true); }
@@ -1164,12 +1187,12 @@ async function bSupprimerGrume(id, vu) {
 
 // ─── Sortie d'une grume entière (exception : rondins, pas japonais…) ──────
 function bOuvrirSortieGrume() {
-  var libres = grumesLibres().sort(function (a, b) {
+  var libres = grumesSortables().sort(function (a, b) {
     return (a.essence || '').localeCompare(b.essence || '') || nomGrume(a).localeCompare(nomGrume(b));
   });
   var sel = {};
   var md  = bOuvrirModale('Sortir une grume entière',
-    'Exception : la grume sort sans sciage (rondins, pas japonais…). Les grumes prévues dans une campagne de sciage ne sont pas proposées.');
+    'Exception : la grume sort sans sciage (rondins, pas japonais…). Les grumes prévues au sciage ou réservées pour un projet ne sont pas proposées.');
 
   md.corps.appendChild(el('div', 'b-section-lbl', 'Grumes disponibles'));
   var liste = el('div', 'b-liste-cochable');
@@ -1218,7 +1241,7 @@ async function bConfirmerSortieGrume(ids, projet, lieu) {
     // de ces grumes pendant la saisie.
     if (!await bChargerDonnees({ interne: true })) { bShowToast('Pas de réseau : la sortie se fait avec réseau.', true); return; }
     var libres = {};
-    grumesLibres().forEach(function (g) { libres[g.id] = g; });
+    grumesSortables().forEach(function (g) { libres[g.id] = g; });
     var perdue = ids.find(function (id) { return !libres[id]; });
     if (perdue) {
       bShowToast('Le stock a changé entre-temps : une grume choisie vient d\'être sortie ou réservée. Refaites votre choix.', true);
@@ -1276,6 +1299,7 @@ async function bRefusSortie(err, rouvrir) {
   var m = err.message || '';
   var msg = null;
   if (/GRUME DÉJÀ SORTIE/.test(m))            msg = 'Une grume choisie vient d\'être sortie depuis un autre poste. Rien n\'a été enregistré.';
+  else if (/POUR UN PROJET/.test(m))          msg = 'Une partie de ce bois vient d\'être réservée pour un projet. Rien n\'a été enregistré.';
   else if (/GRUME RÉSERVÉE/.test(m))          msg = 'Une grume choisie vient d\'être mise dans une campagne de sciage. Rien n\'a été enregistré.';
   else if (/STOCK PRODUIT INSUFFISANT|PRODUIT INTROUVABLE/.test(m))
                                               msg = 'Le stock de produits a changé entre-temps. Rien n\'a été enregistré.';
@@ -1442,6 +1466,8 @@ function bLigneChoixDebit(g, majResume) {
   tete.appendChild(el('span', 'b-prep-meta', texteDimensions(g) + ' · ' + m3(g.vol_utile)));
   tete.appendChild(bBadgeUrgence(g));
   bBadgesEtatGrume(g).forEach(function (b) { tete.appendChild(b); });
+  var projet = DuramenCore.grumesReservees()[g.id];
+  if (projet) tete.appendChild(bBadgeProjet(projet));
   bloc.appendChild(tete);
 
   var debitOk = DuramenCore.validerDebitGrume(g);
@@ -1658,8 +1684,10 @@ function bConstruireFeuille(c) {
   thead.appendChild(trh);
   table.appendChild(thead);
   var tbody = el('tbody');
+  var projets = DuramenCore.grumesReservees();
   (c.lignes || []).forEach(function (l) {
-    tbody.appendChild(bTr([l.nom, l.essence, fmtNb(l.longueur, 2) + ' m', l.diametre + ' cm', texteDemande(l),
+    var projet = projets[l.grume_id];
+    tbody.appendChild(bTr([l.nom + (projet ? ' — projet ' + projet.projet : ''), l.essence, fmtNb(l.longueur, 2) + ' m', l.diametre + ' cm', texteDemande(l),
       '☐ Conforme   ☐ Écart : ____________']));
   });
   table.appendChild(tbody);
@@ -1938,11 +1966,18 @@ function bAfficherProduits() {
     return;
   }
   var vol = 0, pieces = 0;
+  var pour = {};   // clé du produit → « 6 pour Bancs de l'école »
+  DuramenCore.getReservations().forEach(function (x) {
+    x.produits.forEach(function (p) {
+      (pour[p.ligne.cle] = pour[p.ligne.cle] || []).push(p.quantite + ' pour ' + x.reservation.projet);
+    });
+  });
   lignes.forEach(function (l) {
     vol += l.volumeRestant || 0; pieces += l.restant || 0;
     tbody.appendChild(bTr([
       { t: l.essence || '—', cls: 'b-essence-nom' }, texteProduit(l), l.grume_nom || '—',
-      l.restant + ' sur ' + l.quantite + ' ' + unitePieces(l.type, l.quantite),
+      l.restant + ' sur ' + l.quantite + ' ' + unitePieces(l.type, l.quantite)
+        + (pour[l.cle] ? ' · réservé : ' + pour[l.cle].join(', ') : ''),
       { t: m3(l.volumeRestant), cls: 'b-vol' }, fmtDate(l.dateSciage), bBadgeSechage(l.dateSecAir)
     ]));
   });
@@ -1953,9 +1988,14 @@ function bAfficherProduits() {
 function volumePiece(l) { return l.restant > 0 ? (l.volumeRestant || 0) / l.restant : 0; }
 
 // ─── Sortie de produits pour un projet ────────────────────────────────────
-function bOuvrirSortieProduits() {
-  var lignes = bTrierProduits(DuramenCore.getStockProduits());
+// Sans réservation : le stock libre. Avec : le bois réservé, quantités remplies.
+function bOuvrirSortieProduits(idReservation) {
+  var x      = idReservation ? bReservation(idReservation) : null;
+  if (idReservation && !x) { bShowToast('Cette réservation n\'existe plus.', true); return; }
+  var r      = x ? x.reservation : null;
+  var lignes = bTrierProduits(r ? bLignesReservees(x) : DuramenCore.getStockProduitsLibres());
   var sel = {};   // clé du produit → nombre de pièces
+  if (r) lignes.forEach(function (l) { sel[l.cle] = l.restant; });
   var md  = bOuvrirModale('Sortir des produits pour un projet',
     'Indiquez le nombre de pièces à sortir, puis le projet. Le suivi (réalisation, pose) se fait ensuite dans l\'onglet Projets.', true);
 
@@ -1972,10 +2012,10 @@ function bOuvrirSortieProduits() {
   ['Essence', 'Produit', 'Grume', 'En stock', 'Séchage', 'À sortir'].forEach(function (h) { trh.appendChild(el('th', '', h)); });
   thead.appendChild(trh); table.appendChild(thead);
   var tbody = el('tbody');
-  if (lignes.length === 0) tbody.appendChild(bTrVide(6, 'Aucun produit bois en stock.'));
+  if (lignes.length === 0) tbody.appendChild(bTrVide(6, 'Aucun produit bois libre en stock.'));
   lignes.forEach(function (l) {
     var zone = el('div', 'b-qte');
-    var inp  = bInput('number', 0, { min: 0, max: l.restant, step: 1, 'aria-label': 'Nombre de pièces à sortir' });
+    var inp  = bInput('number', sel[l.cle] || 0, { min: 0, max: l.restant, step: 1, 'aria-label': 'Nombre de pièces à sortir' });
     function fixer(v) {
       v = Math.max(0, Math.min(l.restant, Math.floor(parseFloat(v) || 0)));
       sel[l.cle] = v;
@@ -1991,19 +2031,31 @@ function bOuvrirSortieProduits() {
   table.appendChild(tbody); wrap.appendChild(table);
   md.corps.appendChild(wrap);
 
-  var iProjet = bInput('text', '', { placeholder: 'Ex. : bancs de l\'école, bardage du préau…', maxlength: '120' });
-  var iLieu   = bInput('text', '', { placeholder: 'Ex. : école Jules-Verne, salle des fêtes…', maxlength: '120' });
+  var iProjet = bInput('text', r ? r.projet : '', { placeholder: 'Ex. : bancs de l\'école, bardage du préau…', maxlength: '120' });
+  var iLieu   = bInput('text', r ? r.lieu || '' : '', { placeholder: 'Ex. : école Jules-Verne, salle des fêtes…', maxlength: '120' });
   md.corps.appendChild(bChamp('Nom du projet', iProjet));
   md.corps.appendChild(bChamp('Lieu prévu (optionnel)', iLieu));
+  majSynth();
 
   md.pied.appendChild(synth);
   md.pied.appendChild(bouton('b-btn b-btn-ghost', 'Annuler', bFermerModale));
   md.pied.appendChild(bouton('b-btn b-btn-primary', 'Enregistrer la sortie', function () {
-    bConfirmerSortieProduits(sel, iProjet.value.trim(), iLieu.value.trim());
+    bConfirmerSortieProduits(sel, iProjet.value.trim(), iLieu.value.trim(), idReservation);
   }));
 }
 
-async function bConfirmerSortieProduits(sel, projet, lieu) {
+// Vérifie que les pièces demandées sont disponibles : dans le bois réservé
+// pour ce projet, ou dans le stock libre. Retourne un message, ou ''.
+function bManqueProduit(selection, idReservation) {
+  var x = idReservation ? bReservation(idReservation) : null;
+  if (idReservation && !x) return 'Cette réservation a été annulée ou déjà sortie.';
+  var dispo = {};
+  (x ? bLignesReservees(x) : DuramenCore.getStockProduitsLibres()).forEach(function (l) { dispo[l.cle] = l.restant; });
+  return selection.some(function (s) { return s.quantite > (dispo[s.cle] || 0); })
+    ? 'Une partie de ce bois vient d\'être réservée ou sortie.' : '';
+}
+
+async function bConfirmerSortieProduits(sel, projet, lieu, idReservation) {
   var selection = Object.keys(sel).filter(function (k) { return sel[k] > 0; })
     .map(function (k) { return { cle: k, quantite: sel[k] }; });
   var v = DuramenCore.validerSortieProduits(selection);
@@ -2016,7 +2068,13 @@ async function bConfirmerSortieProduits(sel, projet, lieu) {
     v = DuramenCore.validerSortieProduits(selection);
     if (!v.ok) {
       bShowToast('Le stock a changé entre-temps. ' + v.erreur + ' Refaites votre choix.', true);
-      bOuvrirSortieProduits();
+      bOuvrirSortieProduits(idReservation);
+      return;
+    }
+    var manque = bManqueProduit(selection, idReservation);
+    if (manque) {
+      bFermerModale();
+      bShowToast(manque + ' Rien n\'a été enregistré.', true);
       return;
     }
     var stock = {};
@@ -2046,6 +2104,7 @@ async function bConfirmerSortieProduits(sel, projet, lieu) {
         type_sortie:  'produit',
         produits:     parEss[ess],
         vol_produits: arrondiM3(parEss[ess].reduce(function (s, p) { return s + p.volume; }, 0)),
+        reservation_id: idReservation || null,
         date:         now.toLocaleDateString('fr-FR'),
         date_iso:     now.toISOString()
       };
@@ -2055,7 +2114,334 @@ async function bConfirmerSortieProduits(sel, projet, lieu) {
     bSwitchTab('projets');
     bShowToast('Sortie enregistrée pour le projet « ' + projet + ' ».');
   } catch (err) {
-    await bRefusSortie(err, bOuvrirSortieProduits);
+    await bRefusSortie(err, function () {
+      if (idReservation && !bReservation(idReservation)) bFermerModale(); else bOuvrirSortieProduits(idReservation);
+    });
+  } finally {
+    bShowLoading(false);
+  }
+}
+
+// ═══════════ RÉSERVER DU BOIS POUR UN PROJET ═══════════
+// L'atelier indique le volume de bois scié nécessaire. L'app cherche d'abord
+// dans le bois déjà scié, puis dans les grumes (volume scié attendu), propose
+// un choix, et réserve. La base refuse ce qu'un autre poste a déjà pris.
+function bReservation(id) {
+  return DuramenCore.getReservations().find(function (x) { return x.reservation.id === id; });
+}
+// Bois scié réservé, au format d'une ligne de stock (restant = pièces réservées)
+function bLignesReservees(x) {
+  return x.produits.map(function (p) {
+    return Object.assign({}, p.ligne, { restant: p.quantite, volumeRestant: volumePiece(p.ligne) * p.quantite });
+  });
+}
+function volScie(l, q) { return volumePiece(l) * q; }
+
+var resDraft = null;
+function cleBrouillonReservation() { return 'duramen_bureau_draft_reservation_' + bCommune.nom; }
+function sauverResDraft() { ecrireLocal(cleBrouillonReservation(), resDraft); }
+
+// Bois de la commune encore libre pour une essence
+function bBoisLibre(essence) {
+  var prises = DuramenCore.grumesReservees();
+  return {
+    produits: DuramenCore.getStockProduitsLibres().filter(function (l) { return l.essence === essence; })
+      .sort(function (a, b) { return new Date(a.dateSecAir) - new Date(b.dateSecAir); }),
+    grumes: grumesParUrgence(DuramenCore.getGrumesEnStock().filter(function (g) {
+      return g.essence === essence && !prises[g.id];
+    }))
+  };
+}
+
+// Choix proposé : bois scié à la bonne épaisseur (le plus sec d'abord), puis
+// grumes les plus urgentes à débiter. Les grumes à part (exceptionnelle,
+// mauvais état) restent au choix de l'atelier.
+function bProposerBois(d) {
+  var libre = bBoisLibre(d.essence), reste = d.volume;
+  d.produits = {}; d.grumes = {};
+  libre.produits.forEach(function (l) {
+    if (reste <= 0.0005 || parseFloat(l.epaisseur_mm) !== d.epaisseur_mm) return;
+    var v = volumePiece(l);
+    if (v <= 0) return;
+    var q = Math.min(l.restant, Math.ceil(reste / v - 0.001));
+    d.produits[l.cle] = q;
+    reste -= v * q;
+  });
+  libre.grumes.forEach(function (g) {
+    if (reste <= 0.0005 || DuramenCore.grumeAPart(g)) return;
+    d.grumes[g.id] = true;
+    reste -= DuramenCore.volumeScieAttendu(g, d.epaisseur_mm);
+  });
+}
+
+// Autres communes qui ont cette essence, une fois retiré ce qui y est réservé
+function bBoisAilleurs(essence) {
+  var par = {};
+  function ligne(c) { return par[c] = par[c] || { commune: c, volG: 0, volP: 0 }; }
+  function garde(l) { return l.essence === essence && l.commune && l.commune !== bCommune.nom; }
+  bMetroGrumes.filter(garde).forEach(function (g) {
+    if (!bMetroReserve.grumes[g.id]) ligne(g.commune).volG += parseFloat(g.vol_utile) || 0;
+  });
+  bMetroProduits.filter(garde).forEach(function (l) {
+    var libre = Math.max(0, l.restant - (bMetroReserve.produits[l.cle] || 0));
+    ligne(l.commune).volP += volScie(l, libre);
+  });
+  return Object.keys(par).map(function (k) { return par[k]; })
+    .filter(function (x) { return x.volG + x.volP > 0.0005; })
+    .sort(function (a, b) { return (b.volG + b.volP) - (a.volG + a.volP); });
+}
+
+function bOuvrirReservation() {
+  resDraft = Object.assign({ projet: '', lieu: '', essence: '', volume: 0, epaisseur_mm: 27, produits: {}, grumes: {} },
+    lireLocal(cleBrouillonReservation()) || {});
+  var d  = resDraft;
+  var md = bOuvrirModale('Nouveau projet : réserver du bois',
+    'Indiquez le bois scié nécessaire. L\'app vérifie le stock de la commune et propose un choix, que vous pouvez modifier.', true);
+
+  var iProjet = bInput('text', d.projet, { placeholder: 'Ex. : bancs de l\'école, bardage du préau…', maxlength: '120' });
+  var iLieu   = bInput('text', d.lieu, { placeholder: 'Ex. : école Jules-Verne, salle des fêtes…', maxlength: '120' });
+  iProjet.oninput = function () { d.projet = iProjet.value; sauverResDraft(); };
+  iLieu.oninput   = function () { d.lieu = iLieu.value; sauverResDraft(); };
+  md.corps.appendChild(bChamp('Nom du projet', iProjet));
+  md.corps.appendChild(bChamp('Lieu prévu (optionnel)', iLieu));
+
+  // Besoin : essence, volume scié, épaisseur
+  var besoin = el('div', 'b-debit-ligne');
+  var essences = uniques(DuramenCore.getGrumesEnStock().concat(DuramenCore.getStockProduits(), bMetroGrumes, bMetroProduits)
+    .map(function (l) { return l.essence; }));
+  var sEss = document.createElement('select');
+  sEss.className = 'b-input';
+  var oVide = el('option', '', 'Choisir…'); oVide.value = ''; sEss.appendChild(oVide);
+  essences.forEach(function (e) { var o = el('option', '', e); o.value = e; if (e === d.essence) o.selected = true; sEss.appendChild(o); });
+  if (essences.indexOf(d.essence) === -1) d.essence = '';
+  var iVol = bInput('number', d.volume || '', { min: 0, step: '0.1', placeholder: 'Ex. : 0,8' });
+  var sEp  = document.createElement('select');
+  sEp.className = 'b-input';
+  DuramenCore.EPAISSEURS_PLOT.forEach(function (e) {
+    var o = el('option', '', e + ' mm'); o.value = e; if (e === d.epaisseur_mm) o.selected = true; sEp.appendChild(o);
+  });
+  besoin.appendChild(bChamp('Essence', sEss));
+  besoin.appendChild(bChamp('Bois scié (m³)', iVol));
+  besoin.appendChild(bChamp('Épaisseur', sEp));
+  md.corps.appendChild(besoin);
+
+  var zone  = el('div', 'b-debit-liste');
+  var synth = el('div', 'b-synthese', '');
+  md.corps.appendChild(zone);
+
+  function changerBesoin() {
+    d.essence = sEss.value;
+    d.volume  = Math.max(0, parseFloat(iVol.value) || 0);
+    d.epaisseur_mm = parseInt(sEp.value, 10);
+    if (d.essence && d.volume > 0) bProposerBois(d); else { d.produits = {}; d.grumes = {}; }
+    sauverResDraft();
+    rendre();
+  }
+  sEss.onchange = iVol.onchange = sEp.onchange = changerBesoin;
+
+  function rendre() {
+    vider(zone);
+    if (!d.essence || !(d.volume > 0)) {
+      synth.textContent = 'Indiquez l\'essence et le volume de bois scié.';
+      return;
+    }
+    var libre = bBoisLibre(d.essence);
+    // Le choix ne garde que le bois encore libre
+    Object.keys(d.produits).forEach(function (k) {
+      var l = libre.produits.find(function (x) { return x.cle === k; });
+      if (!l) delete d.produits[k]; else d.produits[k] = Math.min(d.produits[k], l.restant);
+    });
+    Object.keys(d.grumes).forEach(function (id) { if (!libre.grumes.some(function (g) { return g.id === id; })) delete d.grumes[id]; });
+    sauverResDraft();
+
+    var dispoP = libre.produits.reduce(function (s, l) { return s + (parseFloat(l.epaisseur_mm) === d.epaisseur_mm ? l.volumeRestant || 0 : 0); }, 0);
+    var dispoG = libre.grumes.reduce(function (s, g) { return s + DuramenCore.volumeScieAttendu(g, d.epaisseur_mm); }, 0);
+    var manque = d.volume - dispoP - dispoG;
+    zone.appendChild(el('div', 'b-section-lbl b-mt', manque > 0.0005
+      ? 'Pas assez de bois : il manque environ ' + m3(manque)
+      : 'Le bois est disponible'));
+    zone.appendChild(el('div', 'b-carte-meta', d.essence + ' libre dans la commune : ' + m3(dispoP) + ' déjà scié en '
+      + d.epaisseur_mm + ' mm, et ' + pl(libre.grumes.length, 'grume') + ' qui donneraient environ ' + m3(dispoG) + ' de bois scié.'));
+
+    if (manque > 0.0005) {
+      var ailleurs = bBoisAilleurs(d.essence);
+      zone.appendChild(el('div', 'b-note', ailleurs.length
+        ? 'Ailleurs dans la métropole (à demander à la commune) : ' + ailleurs.map(function (x) {
+            return x.commune + ' — ' + [x.volP > 0.0005 ? m3(x.volP) + ' scié' : '', x.volG > 0.0005 ? m3(x.volG) + ' en grumes' : '']
+              .filter(Boolean).join(' et ');
+          }).join(' ; ') + '.'
+        : 'Aucune autre commune de la métropole n\'a cette essence en stock.'));
+    }
+
+    if (libre.produits.length) {
+      zone.appendChild(el('div', 'b-section-lbl b-mt', 'Bois déjà scié'));
+      var wrap = el('div', 'b-table-wrap'), table = el('table', 'b-table'), thead = el('thead'), trh = el('tr');
+      ['Produit', 'Grume', 'Libre', 'Volume', 'Séchage', 'À réserver'].forEach(function (h) { trh.appendChild(el('th', '', h)); });
+      thead.appendChild(trh); table.appendChild(thead);
+      var tbody = el('tbody');
+      libre.produits.forEach(function (l) {
+        var q   = el('div', 'b-qte');
+        var inp = bInput('number', d.produits[l.cle] || 0, { min: 0, max: l.restant, step: 1, 'aria-label': 'Nombre de pièces à réserver' });
+        function fixer(v) {
+          v = Math.max(0, Math.min(l.restant, Math.floor(parseFloat(v) || 0)));
+          if (v) d.produits[l.cle] = v; else delete d.produits[l.cle];
+          inp.value = String(v);
+          sauverResDraft(); majSynth();
+        }
+        inp.onchange = function () { fixer(inp.value); };
+        q.appendChild(inp);
+        q.appendChild(bouton('b-btn b-btn-ghost b-btn-petit', 'Tout', function () { fixer(l.restant); }));
+        tbody.appendChild(bTr([texteProduit(l), l.grume_nom || '—', l.restant + ' ' + unitePieces(l.type, l.restant),
+          { t: m3(l.volumeRestant), cls: 'b-vol' }, bBadgeSechage(l.dateSecAir), q]));
+      });
+      table.appendChild(tbody); wrap.appendChild(table); zone.appendChild(wrap);
+    }
+
+    if (libre.grumes.length) {
+      zone.appendChild(el('div', 'b-section-lbl b-mt', 'Grumes'));
+      zone.appendChild(el('div', 'b-note', 'Sciée aujourd\'hui en ' + d.epaisseur_mm + ' mm, une grume serait sèche à l\'air vers le '
+        + fmtDate(DuramenCore.dateSecAir(new Date(), { type: 'plot', epaisseur_mm: d.epaisseur_mm })) + '.'));
+      var enCampagne = grumesADebiter();
+      libre.grumes.forEach(function (g) {
+        var bloc = el('div', 'b-prep-grume'), tete = el('label', 'b-prep-tete'), cb = document.createElement('input');
+        cb.type = 'checkbox';
+        cb.checked = !!d.grumes[g.id];
+        cb.onchange = function () { if (cb.checked) d.grumes[g.id] = true; else delete d.grumes[g.id]; sauverResDraft(); majSynth(); };
+        tete.appendChild(cb);
+        tete.appendChild(el('span', 'b-prep-nom', nomGrume(g)));
+        tete.appendChild(el('span', 'b-prep-meta', texteDimensions(g) + ' · ' + m3(g.vol_utile) + ' brut → environ '
+          + m3(DuramenCore.volumeScieAttendu(g, d.epaisseur_mm)) + ' scié'));
+        if (enCampagne[g.id]) tete.appendChild(el('span', 'b-badge b-badge-campagne', 'À débiter — ' + (enCampagne[g.id].nom || 'campagne')));
+        tete.appendChild(bBadgeUrgence(g));
+        bBadgesEtatGrume(g).forEach(function (b) { tete.appendChild(b); });
+        bloc.appendChild(tete);
+        zone.appendChild(bloc);
+      });
+    }
+    majSynth();
+  }
+
+  function majSynth() {
+    var libre = bBoisLibre(d.essence), v = 0, nbP = 0, nbG = 0;
+    libre.produits.forEach(function (l) { var q = d.produits[l.cle] || 0; nbP += q; v += volScie(l, q); });
+    libre.grumes.forEach(function (g) { if (d.grumes[g.id]) { nbG++; v += DuramenCore.volumeScieAttendu(g, d.epaisseur_mm); } });
+    var choix = [nbP ? pl(nbP, 'pièce sciée', 'pièces sciées') : '', nbG ? pl(nbG, 'grume') : ''].filter(Boolean).join(' et ');
+    synth.textContent = choix ? choix + ' — environ ' + m3(v) + ' de bois scié pour ' + m3(d.volume) + ' demandés' : 'Aucun bois choisi.';
+  }
+  rendre();
+
+  md.pied.appendChild(synth);
+  md.pied.appendChild(bouton('b-btn b-btn-ghost', 'Effacer', function () {
+    if (!confirm('Effacer la demande en cours ?')) return;
+    effacerLocal(cleBrouillonReservation());
+    bOuvrirReservation();
+  }));
+  md.pied.appendChild(bouton('b-btn b-btn-primary', 'Réserver ce bois', bConfirmerReservation));
+}
+
+async function bConfirmerReservation() {
+  var d = resDraft;
+  if (!d.projet.trim()) { bShowToast('Indiquez le nom du projet.', true); return; }
+  if (!d.essence || !(d.volume > 0)) { bShowToast('Indiquez l\'essence et le volume de bois scié.', true); return; }
+  if (d.volume > 1000) { bShowToast('Volume trop grand : 1 000 m³ au maximum.', true); return; }
+  if (!Object.keys(d.produits).length && !Object.keys(d.grumes).length) { bShowToast('Choisissez du bois à réserver.', true); return; }
+  bShowLoading(true);
+  try {
+    // Données fraîches : un autre poste a pu prendre ce bois entre-temps
+    if (!await bChargerDonnees({ interne: true })) {
+      bShowToast('Pas de réseau : la réservation se fait avec réseau. Votre demande est gardée.', true); return;
+    }
+    var libre = bBoisLibre(d.essence);
+    var perdu = Object.keys(d.grumes).some(function (id) { return !libre.grumes.some(function (g) { return g.id === id; }); })
+      || Object.keys(d.produits).some(function (k) {
+        return !libre.produits.some(function (l) { return l.cle === k && l.restant >= d.produits[k]; });
+      });
+    if (perdu) {
+      bShowToast('Une partie du bois choisi vient d\'être prise depuis un autre poste. Vérifiez votre choix.', true);
+      sauverResDraft();
+      bOuvrirReservation();
+      return;
+    }
+    await bSbInsert('reservations', {
+      id:            crypto.randomUUID(),
+      commune_code:  bCommune.code,
+      projet:        d.projet.trim(),
+      lieu:          d.lieu.trim() || null,
+      essence:       d.essence,
+      volume_besoin: arrondiM3(d.volume) || 0.001,
+      epaisseur_mm:  d.epaisseur_mm,
+      grumes:        libre.grumes.filter(function (g) { return d.grumes[g.id]; }).map(function (g) { return { grume_id: g.id, nom: g.nom || null }; }),
+      produits:      Object.keys(d.produits).map(function (k) { return { cle: k, quantite: d.produits[k] }; })
+    });
+    effacerLocal(cleBrouillonReservation());
+    vider(document.getElementById('b-modales'));
+    await bChargerDonnees({ interne: true });
+    bSwitchTab('projets');
+    bShowToast('Bois réservé pour le projet « ' + d.projet.trim() + ' ».');
+  } catch (err) {
+    if (err.reseau) bShowToast('Pas de réseau : la réservation se fait avec réseau. Votre demande est gardée.', true);
+    else if (/DÉJÀ RÉSERVÉ|DÉJÀ SORTIE|INTROUVABLE/.test(err.message)) {
+      // Deux postes ont réservé au même moment : la base a gardé le premier.
+      bShowToast('Une partie du bois choisi vient d\'être prise depuis un autre poste. Rien n\'a été enregistré : vérifiez votre choix.', true);
+      await bChargerDonnees({ interne: true });
+      sauverResDraft();
+      bOuvrirReservation();
+    } else bShowToast('Erreur : ' + err.message, true);
+  } finally {
+    bShowLoading(false);
+  }
+}
+
+function bAfficherReservations() {
+  var zone = document.getElementById('b-reservations-liste');
+  vider(zone);
+  var liste = DuramenCore.getReservations();
+  if (liste.length === 0) { zone.appendChild(el('div', 'b-vide', 'Aucun bois réservé.')); return; }
+  var enCampagne = grumesADebiter();
+  liste.forEach(function (x) {
+    var r = x.reservation;
+    var bloc = el('div', 'b-prep-grume'), tete = el('div', 'b-carte-tete'), titre = el('div', '');
+    titre.appendChild(el('div', 'b-carte-titre', r.projet));
+    titre.appendChild(el('div', 'b-carte-meta', 'Réservé le ' + fmtDate(r.created_at) + ' · besoin : ' + m3(r.volume_besoin)
+      + ' de ' + r.essence + (r.epaisseur_mm ? ' en ' + r.epaisseur_mm + ' mm' : '') + (r.lieu ? ' · Lieu prévu : ' + r.lieu : '')));
+    tete.appendChild(titre);
+    var acts = el('div', 'b-carte-actions');
+    acts.appendChild(bouton('b-btn b-btn-ghost', 'Libérer le bois', function () { bLibererReservation(r.id); }));
+    if (x.produits.length) acts.appendChild(bouton('b-btn b-btn-primary', 'Sortir le bois scié', function () { bOuvrirSortieProduits(r.id); }));
+    tete.appendChild(acts);
+    bloc.appendChild(tete);
+
+    var ul = el('ul', 'b-projet-contenu');
+    x.produits.forEach(function (p) {
+      var l = p.ligne;
+      var li = el('li', '', p.quantite + ' × ' + texteProduit(l) + (l.grume_nom ? ' · grume ' + l.grume_nom : '')
+        + ' · ' + m3(volScie(l, p.quantite)) + ' ');
+      li.appendChild(bBadgeSechage(l.dateSecAir));
+      ul.appendChild(li);
+    });
+    x.grumes.forEach(function (g) {
+      var c = enCampagne[g.id];
+      ul.appendChild(el('li', '', 'Grume ' + nomGrume(g) + ' · ' + texteDimensions(g) + ' · environ '
+        + m3(DuramenCore.volumeScieAttendu(g, r.epaisseur_mm || 27)) + ' scié · '
+        + (c ? 'prévue au sciage (' + (c.nom || 'campagne') + ')' : 'à mettre dans une campagne de sciage')));
+    });
+    bloc.appendChild(ul);
+    zone.appendChild(bloc);
+  });
+}
+
+async function bLibererReservation(id) {
+  var x = bReservation(id);
+  if (!x) { bShowToast('Cette réservation n\'existe plus.', true); return; }
+  if (!confirm('Libérer le bois réservé pour « ' + x.reservation.projet + ' » ?\n\n'
+      + 'Le bois encore en stock redevient disponible pour les autres projets. Ce qui est déjà sorti ne change pas.')) return;
+  bShowLoading(true);
+  try {
+    await bSbDelete('reservations', id);
+    await bChargerDonnees({ interne: true });
+    bShowToast('Bois libéré.');
+  } catch (err) {
+    bShowToast(err.reseau ? 'Pas de réseau : rien n\'a été libéré. Réessayez avec réseau.' : 'Erreur : ' + err.message, true);
   } finally {
     bShowLoading(false);
   }
@@ -2124,6 +2510,7 @@ function bDetailSortie(e) {
 }
 
 function bAfficherProjets() {
+  bAfficherReservations();
   var zone   = document.getElementById('b-projets-liste');
   var filtre = document.getElementById('b-projets-filtre').value;
   vider(zone);

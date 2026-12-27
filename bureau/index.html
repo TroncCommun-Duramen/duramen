@@ -226,10 +226,16 @@
     <div class="b-panel" id="b-panel-projets">
       <div class="b-page-tete">
         <h1 class="b-page-titre">Projets</h1>
-        <p class="b-page-accroche">Le bois sorti du stock, jusqu'à l'objet réalisé et posé.</p>
+        <p class="b-page-accroche">Vérifier que le bois est disponible, le réserver, puis suivre le projet jusqu'à l'objet posé.</p>
       </div>
       <div class="b-panel-pad">
         <div class="b-barre-titre">
+          <div class="b-section-lbl">Bois réservé</div>
+          <button class="b-btn b-btn-primary" onclick="bOuvrirReservation()">+ Nouveau projet : réserver du bois</button>
+        </div>
+        <div id="b-reservations-liste"></div>
+
+        <div class="b-barre-titre b-mt">
           <div class="b-section-lbl">Suivi des projets</div>
           <select class="b-select-sm" id="b-projets-filtre" onchange="bAfficherProjets()">
             <option value="">Toutes les étapes</option>
