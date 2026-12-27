@@ -85,23 +85,6 @@ header {
 }
 
 .header-right { text-align: right; flex-shrink: 0; }
-.stat-pill {
-  background: var(--neige);
-  border: var(--border-thin);
-  border-radius: var(--border-radius-sm);
-  padding: 5px 12px;
-  margin-bottom: 5px;
-  font-size: 0.72rem;
-  color: var(--cendre);
-  letter-spacing: 0.06em;
-}
-.stat-pill strong {
-  color: var(--sumi);
-  font-family: var(--font-display);
-  font-size: 1rem;
-  font-weight: var(--font-weight-light);
-  letter-spacing: -0.02em;
-}
 
 /* ─── TABS desktop ─── */
 .tabs-wrap {
@@ -209,11 +192,9 @@ main {
 }
 
 /* ─── FORM ─── */
-.field { display: flex; flex-direction: column; gap: 6px; }
+.field { display: flex; flex-direction: column; }
 .field label {
   font-family: var(--font-body);
-  color: var(--cendre);
-  text-transform: uppercase;
 }
 .field input, .field select, .field textarea {
   padding: 9px 0;
@@ -267,7 +248,6 @@ select {
   border: var(--border-thin);
   font-family: var(--font-body);
   font-weight: var(--font-weight-medium);
-  text-transform: uppercase;
   cursor: pointer;
   transition: all 0.15s;
   display: inline-flex; align-items: center; gap: 7px;
@@ -278,8 +258,6 @@ select {
 
 .btn-primary {
   background: var(--sumi);
-  color: var(--washi);
-  border: none;
 }
 .btn-primary:hover { background: var(--sumi); }
 
@@ -341,10 +319,7 @@ select {
 
 /* ─── INFO BOX ─── */
 .info-box {
-  background: var(--neige);
   font-family: var(--font-body);
-  font-size: 0.88rem;
-  color: var(--sumi);
   margin-bottom: 16px;
   line-height: 1.6;
 }
@@ -402,8 +377,7 @@ select {
 .login-btn {
   width: 100%; padding: 13px;
   min-height: 56px;
-  background: var(--sumi); color: var(--washi);
-  border: none;
+  background: var(--sumi);
   font-family: var(--font-body); font-size: 0.69rem;
   font-weight: var(--font-weight-medium); letter-spacing: 0.14em; text-transform: uppercase;
   cursor: pointer; transition: background 0.15s;
@@ -421,9 +395,8 @@ select {
 .login-copyright { color: var(--cendre); }
 .commune-chip {
   display: inline-flex; align-items: center; gap: 6px;
-  background: var(--indigo-clair); color: var(--indigo);
-  border: 1px solid var(--indigo);
-  border-radius: var(--border-radius-sm); padding: 3px 10px;
+  background: var(--indigo-clair);
+  border: 1px solid var(--indigo); padding: 3px 10px;
   font-size: 0.62rem; letter-spacing: 0.08em; text-transform: uppercase;
   font-weight: var(--font-weight-medium);
 }
@@ -486,8 +459,6 @@ footer span { color: var(--sumi); font-family: var(--font-display); font-weight:
   bottom: 90px;
   left: 50%;
   transform: translateX(-50%);
-  background: var(--rouge);
-  color: var(--washi);
   padding: 10px 22px;
   font-size: 0.78rem;
   z-index: 3000;
@@ -547,19 +518,13 @@ footer span { color: var(--sumi); font-family: var(--font-display); font-weight:
 .accueil-actions {
   display: flex;
   flex-direction: column;
-  gap: 12px;
 }
 
 .btn-home {
   display: flex;
   align-items: center;
   gap: 14px;
-  min-height: 72px;
-  width: calc(100% - 32px);
-  margin: 0 16px;
-  padding: 14px 20px;
   font-family: var(--font-body);
-  border-radius: var(--border-radius-card);
   cursor: pointer;
   text-align: left;
   transition: all 0.15s;
@@ -573,21 +538,10 @@ footer span { color: var(--sumi); font-family: var(--font-display); font-weight:
   justify-content: center;
   width: 44px;
   height: 44px;
-  border-radius: var(--border-radius-btn);
-}
-
-.btn-home-primary .btn-home-icon-box {
-  background: var(--sumi);
-  color: var(--washi);
 }
 
 .btn-home-secondary .btn-home-icon-box {
   background: var(--neige);
-}
-
-.btn-home-icon-box.btn-home-icon-voir {
-  background: var(--indigo);
-  color: var(--washi);
 }
 
 .btn-home-icon-svg {
@@ -609,10 +563,6 @@ footer span { color: var(--sumi); font-family: var(--font-display); font-weight:
 .btn-home-feedback .picto-point { fill: currentColor; }
 
 /* Bouton « Voir la carte » : un lien qui ouvre la carte des grumes */
-.btn-home-icon-box.btn-home-icon-carte {
-  background: var(--mousse);
-  color: var(--washi);
-}
 a.btn-home {
   box-sizing: border-box;
   text-decoration: none;
@@ -666,7 +616,6 @@ a.btn-home {
 .accueil-actions-sep {
   height: 1px;
   background: var(--brume);
-  margin: 4px 16px 0;
 }
 
 .btn-home-feedback {
@@ -676,11 +625,6 @@ a.btn-home {
 }
 .btn-home-feedback:hover,
 .btn-home-feedback:active { background: var(--neige); }
-
-.btn-home-feedback .btn-home-icon-box {
-  background: var(--orange);
-  color: var(--washi);
-}
 
 /* ── Panel feedback ── */
 .feedback-header {
@@ -741,10 +685,6 @@ a.btn-home {
 .feedback-textarea {
   width: 100%;
   min-height: 130px;
-  background: var(--sumi);
-  color: var(--washi);
-  border: none;
-  border-radius: var(--border-radius-inner);
   font-family: var(--font-body);
   font-size: 15px;
   padding: 14px;
@@ -784,19 +724,12 @@ a.btn-home {
 /* ─── Chips méta (date + GPS) ─── */
 .saisie-meta {
   display: flex;
-  gap: 8px;
   flex-wrap: wrap;
-  margin-bottom: 20px;
 }
 .saisie-chip {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  background: var(--indigo);
-  color: var(--washi);
-  border-radius: var(--border-radius-lg);
-  font-weight: var(--font-weight-medium);
-  letter-spacing: 0.06em;
   pointer-events: none;
   user-select: none;
 }
@@ -810,19 +743,9 @@ a.btn-home {
   display: flex;
   align-items: center;
   gap: 10px;
-  margin-bottom: 20px;
-  background: var(--neige);
-  border: var(--border-thin);
 }
 .saisie-annee-lbl {
-  color: var(--cendre);
-  text-transform: uppercase;
   flex: 1;
-}
-.saisie-annee-val {
-  font-size: 1rem;
-  font-weight: var(--font-weight-semibold);
-  color: var(--sumi);
 }
 .saisie-annee-btn {
   font-weight: var(--font-weight-medium);
@@ -851,8 +774,6 @@ a.btn-home {
 .saisie-selects {
   display: grid;
   grid-template-columns: 1fr 1fr 1fr;
-  gap: 14px;
-  margin-bottom: 24px;
 }
 @media (max-width: 1199px) {
   .saisie-selects { grid-template-columns: 1fr; }
@@ -864,26 +785,14 @@ a.btn-home {
 .saisie-grumes-header {
   display: flex;
   align-items: center;
-  justify-content: space-between;
   margin-bottom: 14px;
   padding-bottom: 10px;
-  border-bottom: var(--border-thin);
-}
-.saisie-grumes-title {
-  font-family: var(--font-body);
-  color: var(--sumi);
-  text-transform: uppercase;
 }
 .saisie-add-btn {
-  background: var(--indigo);
-  color: var(--washi);
-  border: none;
   padding: 10px 18px;
   font-family: var(--font-body);
   font-weight: var(--font-weight-medium);
-  text-transform: uppercase;
   cursor: pointer;
-  min-height: 56px;
   transition: opacity 0.15s;
   -webkit-tap-highlight-color: transparent;
 }
@@ -896,7 +805,6 @@ a.btn-home {
   height: 120px;
   overflow: hidden;
   border-radius: var(--border-radius-sm);
-  background: var(--neige);
 }
 /* Fondu haut */
 .drum-wrap::before {
@@ -904,7 +812,6 @@ a.btn-home {
   position: absolute;
   top: 0; left: 0; right: 0;
   height: 42px;
-  background: linear-gradient(to bottom, var(--neige) 25%, transparent);
   pointer-events: none;
   z-index: 2;
 }
@@ -914,14 +821,13 @@ a.btn-home {
   position: absolute;
   bottom: 0; left: 0; right: 0;
   height: 42px;
-  background: linear-gradient(to top, var(--neige) 25%, transparent);
   pointer-events: none;
   z-index: 2;
 }
 /* Lignes de sélection centrale */
 .drum-center {
   position: absolute;
-  top: 40px; left: 6px; right: 6px;
+  top: 40px;
   height: 40px;
   border-top: 1px solid var(--brume);
   border-bottom: 1px solid var(--brume);
@@ -946,9 +852,6 @@ a.btn-home {
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 16px;
-  font-weight: var(--font-weight-semibold);
-  color: var(--sumi);
   white-space: nowrap;
   font-family: var(--font-body);
 }
@@ -956,21 +859,16 @@ a.btn-home {
 /* ─── Barre de synthèse ─── */
 .saisie-synthese {
   display: flex;
-  background: var(--indigo-clair);
-  border: 1px solid var(--indigo);
   padding: 14px 8px;
   margin-top: 14px;
   margin-bottom: 14px;
 }
 .saisie-synth-item {
   flex: 1;
-  text-align: center;
   border-right: 1px solid var(--indigo-border);
 }
 .saisie-synth-item:last-child { border-right: none; }
 .saisie-synth-val {
-  font-size: 1.2rem;
-  font-weight: var(--font-weight-semibold);
   color: var(--indigo);
   line-height: 1;
   font-family: var(--font-body);
@@ -979,7 +877,6 @@ a.btn-home {
 .saisie-synth-lbl {
   font-weight: var(--font-weight-medium);
   color: var(--indigo);
-  text-transform: uppercase;
   margin-top: 5px;
   opacity: 0.7;
 }
@@ -995,23 +892,16 @@ a.btn-home {
   min-height: 56px;
   font-family: var(--font-body);
   font-weight: var(--font-weight-medium);
-  text-transform: uppercase;
   cursor: pointer;
   transition: all 0.15s;
   -webkit-tap-highlight-color: transparent;
 }
 .saisie-btn-annuler {
   flex: 1;
-  background: var(--washi);
-  color: var(--cendre);
-  border: var(--border-thin);
 }
 .saisie-btn-annuler:hover { background: var(--neige); color: var(--sumi); }
 .saisie-btn-nommer {
   flex: 2;
-  background: var(--sumi);
-  color: var(--washi);
-  border: none;
 }
 .saisie-btn-nommer:hover { filter: brightness(0.85); }
 
@@ -1027,7 +917,6 @@ a.btn-home {
 .histo-toggle-btn {
   font-family: var(--font-body);
   font-weight: var(--font-weight-medium);
-  letter-spacing: 0.08em;
   cursor: pointer;
   transition: all 0.15s;
   -webkit-tap-highlight-color: transparent;
@@ -1036,7 +925,6 @@ a.btn-home {
 /* ─── Bloc total ─── */
 .histo-total-block {
   background: var(--sumi);
-  color: var(--washi);
   padding: 24px 28px;
   margin-bottom: 24px;
   display: flex;
@@ -1058,25 +946,18 @@ a.btn-home {
 }
 .histo-total-unit {
   font-weight: var(--font-weight-medium);
-  text-transform: uppercase;
-  letter-spacing: 0.12em;
   margin-top: 5px;
 }
 .histo-total-divider {
   width: 1px;
-  background: var(--washi);
-  opacity: 0.2;
   align-self: stretch;
   min-height: 40px;
 }
 
 /* ─── Titre de section ─── */
 .histo-section-title {
-  color: var(--cendre);
-  text-transform: uppercase;
   margin-bottom: 10px;
   padding-bottom: 8px;
-  border-bottom: var(--border-thin);
 }
 
 /* ─── Liste par essence ─── */
@@ -1119,9 +1000,6 @@ a.btn-home {
 }
 
 /* ─── Cartes lots récents ─── */
-.histo-lot-card {
-  margin-bottom: 8px;
-}
 .histo-lot-header {
   display: flex;
   justify-content: space-between;
@@ -1209,8 +1087,6 @@ a.btn-home {
   bottom: 90px;
   left: 50%;
   transform: translateX(-50%);
-  background: var(--sumi);
-  color: var(--washi);
   padding: 12px 24px;
   font-size: 0.82rem;
   z-index: 3000;
@@ -1279,16 +1155,10 @@ a.btn-home {
 }
 .grume-sheet-label {
   font-family: var(--font-body);
-  font-size: 0.75rem;
-  font-weight: var(--font-weight-medium);
-  color: var(--cendre);
-  text-transform: uppercase;
-  letter-spacing: 0.1em;
 }
 .grume-sheet-vol {
   font-family: var(--font-display);
   font-size: 1.4rem;
-  font-weight: var(--font-weight-semibold);
   color: var(--indigo);
   text-align: center;
   padding: 14px 0 6px;
@@ -1302,11 +1172,7 @@ a.btn-home {
 .grume-sheet-btn-ann {
   flex: 1;
   height: 48px;
-  background: transparent;
-  color: var(--sumi);
-  border: var(--border-field);
   font-family: var(--font-body);
-  font-size: 0.88rem;
   font-weight: var(--font-weight-medium);
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
@@ -1314,12 +1180,7 @@ a.btn-home {
 .grume-sheet-btn-save {
   flex: 2;
   height: 56px;
-  background: var(--indigo);
-  color: var(--washi);
-  border: none;
   font-family: var(--font-body);
-  font-size: 0.88rem;
-  font-weight: var(--font-weight-medium);
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
 }
@@ -1383,8 +1244,6 @@ a.btn-home {
 }
 .ext-section-title {
   font-family: var(--font-body);
-  color: var(--cendre);
-  text-transform: uppercase;
   margin-bottom: 14px;
 }
 
@@ -1397,10 +1256,6 @@ a.btn-home {
 }
 .ext-chip {
   padding: 6px 14px;
-  background: var(--neige);
-  color: var(--sumi);
-  border: var(--border-thin);
-  border-radius: var(--border-radius-card);
   font-family: var(--font-body);
   font-size: 0.82rem;
   font-weight: var(--font-weight-regular);
@@ -1409,19 +1264,13 @@ a.btn-home {
 }
 .ext-chip.active {
   background: var(--indigo);
-  color: var(--washi);
-  border-color: var(--indigo);
 }
 
 /* Bouton sélectionner */
 .ext-sel-btn {
   width: 100%;
   height: 56px;
-  background: var(--indigo-clair);
-  color: var(--indigo);
-  border: var(--border-active);
   font-family: var(--font-body);
-  font-size: 0.88rem;
   font-weight: var(--font-weight-medium);
   cursor: pointer;
   margin-bottom: 12px;
@@ -1466,33 +1315,22 @@ a.btn-home {
   text-align: center;
   padding: 16px 8px;
 }
-#ext-synthese .ext-syn-item:nth-child(1) { background: var(--sumi); }
 #ext-synthese .ext-syn-item:nth-child(2) { background: var(--vert); }
 #ext-synthese .ext-syn-item:nth-child(3) { background: var(--orange); }
 .ext-syn-val {
   font-family: var(--font-display);
-  font-size: 1.2rem;
-  font-weight: var(--font-weight-medium);
-  color: var(--washi);
   line-height: 1;
   margin-bottom: 4px;
 }
 .ext-syn-lbl {
   font-family: var(--font-body);
   font-weight: var(--font-weight-regular);
-  color: var(--blanc-semi);
-  text-transform: uppercase;
 }
 
 /* Bouton valider */
 .ext-valider-btn {
   display: block;
-  width: calc(100% - 32px);
-  margin: 20px 16px 32px;
   height: 56px;
-  background: var(--indigo);
-  color: var(--washi);
-  border: none;
   font-family: var(--font-body);
   font-size: 1rem;
   font-weight: var(--font-weight-medium);
@@ -1692,7 +1530,6 @@ a.btn-home {
 }
 .badge-urgence-depasse {
   background: var(--rouge);
-  color: var(--washi);
   border: 1px solid var(--rouge);
   font-weight: var(--font-weight-semibold);
 }
@@ -1753,8 +1590,6 @@ a.btn-home {
   min-height: 56px;
   justify-content: center;
   margin-top: 8px;
-  border-radius: var(--border-radius-card);
-  font-size: 0.72rem;
 }
 
 /* ─── Modales sciage (préparation, feuille, clôture) ─── */
@@ -2060,7 +1895,6 @@ a.btn-home {
    La photo reste à la connexion. Partout ailleurs :
    des cartes posées sur le fond, des coins arrondis,
    des libellés lisibles et des zones de touche larges.
-   Ce bloc est visuel : il se retire d'un seul tenant.
 ═══════════════════════════════════════ */
 
 /* ── Connexion : la photo en tête de carte, le titre à la manière du bureau ── */
@@ -2096,29 +1930,19 @@ a.btn-home {
   border-radius: var(--border-radius-inner);
 }
 .login-input:focus { border: var(--border-active); }
-.login-btn { border-radius: var(--border-radius-inner); }
 
 /* ── Accueil : le stock dans une carte, sans image ── */
-.accueil-commune-row { padding: 8px 16px 16px; }
 .accueil-stock {
-  margin: 0 16px 24px;
   padding: 32px 20px 28px;
   background: var(--washi);
-  border: var(--border-thin);
   border-bottom: var(--border-thin);
-  border-radius: var(--border-radius-card);
-  box-shadow: var(--ombre-carte);
 }
-.accueil-stock-val { font-weight: var(--font-weight-medium); }
 .accueil-stock .home-stock-unit {
   font-size: 12px;
   font-weight: var(--font-weight-semibold);
   color: var(--cendre);
 }
-.histo-total-block { border-radius: var(--border-radius-card); }
-.histo-total-vol,
-.histo-total-lots { font-weight: var(--font-weight-medium); }
-.histo-total-unit { font-size: 11px; opacity: 0.8; }
+.histo-total-unit { opacity: 0.8; }
 
 /* ── Navigation du bas : pastille sous l'onglet ouvert, libellés lisibles ── */
 .bottom-nav { box-shadow: var(--ombre-nav); }
@@ -2141,31 +1965,25 @@ a.btn-home {
 .field label,
 .histo-section-title,
 .ext-section-title,
-.saisie-grumes-title,
 .saisie-annee-lbl,
 .feedback-section-label {
   font-size: 12px;
   font-weight: var(--font-weight-semibold);
   letter-spacing: 0.1em;
 }
-.saisie-chip { font-size: 12px; padding: 6px 12px; }
+.saisie-chip { font-size: 12px; }
 .saisie-annee-btn { font-size: 13px; }
 .saisie-synth-lbl,
 .ext-syn-lbl { font-size: 11px; letter-spacing: 0.08em; }
 .btn,
 .btn-sm,
 .saisie-add-btn { font-size: 12px; letter-spacing: 0.08em; }
-.saisie-btn { font-size: 13px; letter-spacing: 0.08em; }
-.histo-toggle-btn { font-size: 13px; }
 
 /* ── Champs : un cadre arrondi, comme au bureau ── */
 .field input:not([type="checkbox"]):not([type="radio"]),
 .field select {
   min-height: 48px;
   padding: 12px 14px;
-  background-color: var(--washi);
-  border: var(--border-field);
-  border-radius: var(--border-radius-inner);
 }
 .field select {
   padding-right: 38px;
@@ -2173,11 +1991,6 @@ a.btn-home {
   background-repeat: no-repeat;
   background-position: right 14px center;
 }
-.field input:not([type="checkbox"]):not([type="radio"]):focus,
-.field select:focus { border: var(--border-active); }
-.field input:not([type="checkbox"]):not([type="radio"]):not(:placeholder-shown):not(:focus) { border: var(--border-filled); }
-.field textarea { border-radius: var(--border-radius-inner); }
-.saisie-annee-row { border-radius: var(--border-radius-inner); padding: 12px 14px; }
 
 /* ── Bascules : une seule forme, pleine largeur, 48 px de haut ── */
 .histo-toggle-bar,
@@ -2214,28 +2027,10 @@ a.btn-home {
 .btn-primary,
 .btn-outline {
   min-height: 48px;
-  border-radius: var(--border-radius-inner);
 }
 .btn-sm, .btn-deconnexion { min-height: 0; }
-.btn-primary { box-shadow: var(--ombre-carte); }
-.saisie-add-btn,
-.saisie-btn,
-.ext-valider-btn,
-.ext-sel-btn,
-.feedback-type-btn,
-.feedback-btn-envoyer,
-.feedback-btn-effacer,
-.grume-sheet-btn-ann,
-.grume-sheet-btn-save { border-radius: var(--border-radius-inner); }
 
 /* ── Cartes : fond clair, bord léger, ombre douce ── */
-.histo-lot-card,
-.grume-summary-card,
-.feedback-card,
-.saisie-synthese {
-  border-radius: var(--border-radius-card);
-  box-shadow: var(--ombre-carte);
-}
 .histo-lot-card,
 .grume-summary-card {
   background: var(--washi);
@@ -2245,7 +2040,6 @@ a.btn-home {
 .info-box {
   border-left: none;
   border-radius: var(--border-radius-inner);
-  padding: 12px 14px;
 }
 
 /* ── Barres de stock : plus épaisses, donc lisibles de loin ── */
@@ -2261,17 +2055,11 @@ a.btn-home {
 .modal-nommer,
 .modal-extraction-dest {
   border-top: var(--border-thin);
-  border-radius: var(--border-radius-card);
   box-shadow: var(--ombre-posee);
 }
 #grume-sheet,
 #grume-sel-sheet {
   border-radius: var(--border-radius-sheet) var(--border-radius-sheet) 0 0;
-  box-shadow: var(--ombre-posee);
-}
-.toast-succes,
-.toast-erreur {
-  border-radius: var(--border-radius-pill);
   box-shadow: var(--ombre-posee);
 }
 .loading-box { border-radius: var(--border-radius-card); box-shadow: var(--ombre-posee); }
@@ -2320,14 +2108,12 @@ a.btn-home {
   font-weight: var(--font-weight-semibold);
 }
 .badge-etat-standard       { background: var(--neige);   color: var(--sumi);  border: 1px solid var(--pierre); }
-.badge-etat-exceptionnelle { background: var(--or);      color: var(--sumi);  border: 1px solid var(--or); }
-.badge-etat-mauvais        { background: var(--ardoise); color: var(--washi); border: 1px solid var(--ardoise); }
 /* Débit hors scierie mobile : cadre orange */
 .badge-debit-externe       { background: var(--washi);   color: var(--sumi);  border: 2px solid var(--orange); }
 
 /* ═══ GPS : marge d'erreur trop grande (24 nov. 2026) ═══ */
 /* Noir sur orange, comme les autres alertes */
-.saisie-chip.saisie-chip-alerte { background: var(--orange); color: var(--sumi); }
+.saisie-chip.saisie-chip-alerte { background: var(--orange); }
 
 /* ═══ Fiche de grume allégée (24 nov. 2026) ═══ */
 /* L'état se lit à la bande de la fiche (25 nov. 2026) :
@@ -2336,7 +2122,6 @@ a.btn-home {
    séparent l'ardoise des essences foncées (Noyer, Cyprès). */
 .histo-lot-card.fiche-grume { border-left-width: 8px; border-left-style: solid; }
 .fiche-etat-standard       { border-left-color: var(--brume); }
-.fiche-etat-exceptionnelle { border-left-color: var(--or); }
 .fiche-etat-mauvais_etat {
   border-left-color: transparent;
   background-image: var(--hachures-ardoise);
@@ -2372,8 +2157,7 @@ a.btn-home {
 /* ═══ Trait à main levée (25 nov. 2026) ═══
    Les cadres prennent un trait d'encre aux coins un peu inégaux, comme le
    document de synthèse. Les carrés des pictogrammes gardent un aplat de
-   couleur, symbole blanc, forme un peu irrégulière. Tout est ici, à la fin :
-   pour revenir en arrière, il suffit de retirer ce bloc. */
+   couleur, symbole blanc, forme un peu irrégulière. */
 
 /* Cadres : accueil, fiches, cartes */
 .btn-home,
@@ -2387,14 +2171,6 @@ a.btn-home {
 .modal-extraction-dest { border-radius: var(--rayon-main); }
 .grume-summary-card,
 .feedback-card { border: var(--trait-main); box-shadow: none; }
-.histo-lot-card {
-  border-radius: var(--rayon-main);
-  border-top: var(--trait-main);
-  border-right: var(--trait-main);
-  border-bottom: var(--trait-main);
-  box-shadow: none;
-}
-.histo-lot-card:not(.fiche-grume) { border-left: var(--trait-main); }
 
 /* Total du stock (accueil) : cadre indigo, hachures légères, chiffre sur fond clair */
 .accueil-stock {
@@ -2405,8 +2181,6 @@ a.btn-home {
 }
 .accueil-stock-val {
   display: inline-block;
-  padding: 0 14px;
-  background: var(--washi);
   border-radius: var(--rayon-main-doux);
 }
 
@@ -2436,29 +2210,17 @@ a.btn-home {
 .feedback-btn-effacer,
 .grume-sheet-btn-ann,
 .grume-sheet-btn-save { border-radius: var(--rayon-main-doux); }
-.btn-primary { box-shadow: none; }
 
 /* Carrés des pictogrammes : aplat de couleur, symbole blanc */
 .btn-home-icon-box { border-radius: var(--rayon-picto); }
-.btn-home-secondary .btn-home-icon-box:not(.btn-home-icon-voir):not(.btn-home-icon-carte) {
-  background: var(--cendre);
-  color: var(--washi);
-}
-.btn-home .picto-point { fill: currentColor; }
-
 
 /* Couleurs des pictogrammes de l'accueil : harmonie « Terre et sépia » */
-.btn-home-primary .btn-home-icon-box { background: var(--picto-ajouter); }
-.btn-home-icon-box.btn-home-icon-voir { background: var(--picto-voir); }
-.btn-home-secondary .btn-home-icon-box:not(.btn-home-icon-voir):not(.btn-home-icon-carte) { background: var(--picto-sortir); }
-.btn-home-icon-box.btn-home-icon-carte { background: var(--picto-carte); }
 .btn-home-feedback .btn-home-icon-box { background: var(--picto-ticket); }
 
 /* ═══ Accueil en liste reliée (25 nov. 2026) ═══
    À la manière de l'app Apnée : pas de cadres ni de flèches, un fil d'encre
    fin relie les carrés des pictogrammes. Le Ticket retour reste à part,
    sous le séparateur. Toute la ligne reste un bouton (64 px de haut). */
-.accueil-actions { gap: 4px; }
 .btn-home {
   position: relative;
   min-height: 64px;
@@ -2471,23 +2233,19 @@ a.btn-home {
 .btn-home-primary::after,
 .btn-home-secondary:not(.btn-home-carte)::after {
   content: '';
-  position: absolute;
-  left: 34px;                          /* 12 px de marge + moitié du carré (22 px) */
-  top: calc(50% + 22px);
-  height: calc(100% - 40px);           /* hauteur de ligne − carré + écart entre lignes */
+  position: absolute;                          /* 12 px de marge + moitié du carré (22 px) */
+  top: calc(50% + 22px);           /* hauteur de ligne − carré + écart entre lignes */
   width: 1px;
   background: var(--encre);
   opacity: 0.35;
 }
-.accueil-actions-sep { margin: 8px 28px 4px; }
 
 /* ═══ Pages épurées (25 nov. 2026) ═══
    Validé par le porteur : Nouveau, Stock, Extraction et accueil sans cadres
    ni bandeaux gris, dans l'esprit Bouroullec. Un trait d'encre fin sous les
    champs, intitulés en minuscules noires et propositions en gris (comme
    l'accueil), une seule action pleine par écran : cadre indigo hachuré,
-   comme le cubage de l'accueil. Tout est dans ce bloc : pour revenir en
-   arrière, il suffit de le retirer. */
+   comme le cubage de l'accueil. */
 
 /* Date et GPS : du texte simple, un point pour le GPS */
 .saisie-meta { gap: 16px; margin-bottom: 18px; }
@@ -2498,10 +2256,8 @@ a.btn-home {
 
 /* Abattue le : plus de bandeau gris, un trait dessous */
 .saisie-annee-row { background: none; border: none; border-bottom: 1px solid var(--encre); border-radius: 0; padding: 2px 0 10px; margin-bottom: 26px; }
-.saisie-annee-val { font-weight: 400; }
 
 /* Listes et champs : un seul trait d'encre dessous */
-.field label { font-size: 11px; letter-spacing: .14em; }
 .field select,
 .field input:not([type="checkbox"]):not([type="radio"]) {
   border: none; border-bottom: 1px solid var(--encre); border-radius: 0;
@@ -2520,7 +2276,6 @@ a.btn-home {
   display: inline-flex; align-items: center; gap: 8px; box-shadow: none;
 }
 .grume-choix-3 .grume-methode-btn::before { content: ''; flex: none; width: 14px; height: 14px; border: 1px solid var(--encre); border-radius: 3px 2px 3px 2px / 2px 3px 2px 3px; }
-.grume-choix-3 .grume-methode-btn[data-valeur="standard"]::before       { background: var(--pierre); }
 .grume-choix-3 .grume-methode-btn[data-valeur="exceptionnelle"]::before { background-image: var(--hachures-or); }
 .grume-choix-3 .grume-methode-btn[data-valeur="mauvais_etat"]::before   { background-image: var(--hachures-ardoise); }
 .grume-choix-3 .grume-methode-btn.active[data-valeur] { background: none; border-color: transparent; color: var(--sumi); }
@@ -2532,34 +2287,29 @@ a.btn-home {
 .grume-summary-card { border: none; border-bottom: 1px solid var(--encre); border-radius: 0; background: none; box-shadow: none; padding-left: 0; padding-right: 0; }
 .saisie-synthese { background: none; border: none; box-shadow: none; justify-content: flex-start; padding-left: 0; }
 .saisie-synth-item { align-items: flex-start; text-align: left; }
-.saisie-synth-val { font-weight: 300; font-size: 40px; }
+.saisie-synth-val { font-size: 40px; }
 
 /* Actions : Annuler en texte, une seule action pleine */
 .saisie-btn-annuler { background: none; border: none; color: var(--cendre); }
-.saisie-btn-nommer { background: var(--picto-ajouter); border-radius: var(--rayon-main-doux); }
 
 /* Fenêtre des mesures : molettes sans fond gris, deux traits d'encre */
 .drum-wrap { background: transparent; }
 .drum-wrap::before { background: linear-gradient(to bottom, var(--washi) 20%, transparent); }
 .drum-wrap::after  { background: linear-gradient(to top, var(--washi) 20%, transparent); }
 .drum-center { border-color: var(--encre); left: 18%; right: 18%; }
-.drum-item { font-weight: 400; }
-.grume-sheet-vol { font-weight: 300; }
 .grume-sheet-btn-ann { background: none; border: none; color: var(--cendre); }
-.grume-sheet-btn-save { background: var(--picto-ajouter); border-radius: var(--rayon-main-doux); }
 
 /* Fenêtre « Nommer la grume » */
 .modal-nommer { border: 1px solid var(--encre); box-shadow: none; }
 .modal-nommer .btn-outline:first-child { border: none; background: none; color: var(--cendre); }
 .modal-nommer .btn-outline { border: 1px solid var(--encre); }
-.modal-nommer .btn-primary { background: var(--picto-ajouter); border-color: var(--picto-ajouter); }
+.modal-nommer .btn-primary { border-color: var(--picto-ajouter); }
 
 /* ── Retours du 25 nov. 15 h ── */
 /* Intitulés en minuscules noires, propositions en gris : comme l'accueil
    (« Ajouter au stock » en noir, « Saisir une nouvelle grume » en gris) */
 .field label,
 .saisie-annee-lbl,
-.saisie-grumes-title,
 .grume-sheet-label {
   text-transform: none; letter-spacing: .02em;
   font-size: 17px; font-weight: 500; color: var(--sumi);
@@ -2589,7 +2339,6 @@ a.btn-home {
 .field { gap: 2px; }
 .grume-sheet-label { font-size: 15px; }
 /* Retours 15 h 06 : titre « Mesures de la grume » retiré ; hachures plus denses */
-.saisie-grumes-title { display: none; }
 .saisie-grumes-header { justify-content: stretch; }
 .saisie-add-btn { flex: 1; }
 /* ═══ Proposition pages Stock et Extraction + accueil équilibré (15 h 12) ═══ */
@@ -2617,7 +2366,7 @@ a.btn-home {
   background-color: var(--washi); background-image: var(--hachures-indigo);
   border: 1px solid var(--indigo); border-radius: var(--rayon-main); color: var(--sumi);
 }
-.histo-total-vol, .histo-total-lots { font-weight: 300; background: var(--washi); padding: 0 6px; border-radius: var(--rayon-main-doux); }
+.histo-total-vol, .histo-total-lots { border-radius: var(--rayon-main-doux); }
 .histo-total-unit { color: var(--cendre); text-transform: none; letter-spacing: .02em; font-size: 14px; padding-left: 6px; }
 .histo-total-divider { background: var(--indigo); opacity: .4; }
 
@@ -2646,7 +2395,7 @@ a.btn-home {
 .badge-etat-exceptionnelle::before, .badge-etat-mauvais::before { content: ''; width: 12px; height: 12px; border: 1px solid var(--encre); border-radius: 3px 2px 3px 2px; }
 .badge-etat-exceptionnelle::before { background-image: var(--hachures-or); }
 .badge-etat-mauvais::before { background-image: var(--hachures-ardoise); }
-/* Date de débit : texte indigo, sans pastille */
+/* Date de débit : texte sans pastille. Indigo, noir si urgent, rouge si dépassé */
 .badge-urgence { background: none; border: none; padding: 0; text-transform: none; letter-spacing: .02em; font-size: 14px; }
 /* Délai dépassé : texte rouge (27 déc. 2026 ; il était resté blanc, donc invisible) */
 .badge-urgence-depasse { color: var(--rouge); }
@@ -2660,13 +2409,10 @@ a.btn-home {
 .accueil-actions { gap: 14px; }
 .btn-home-primary::after,
 .btn-home-secondary:not(.btn-home-carte)::after { height: calc(100% - 30px); }
-.accueil-actions-sep { margin: 22px 28px 14px; }
 
 /* Qualité de la grume : bande rayée de 14 px à gauche de la fiche, sans le mot */
 .histo-lot-card.fiche-grume { position: relative; border-left: none; padding-left: 28px; background-image: none; }
-.histo-lot-card.fiche-grume::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 14px; background: var(--brume); }
-.histo-lot-card.fiche-etat-exceptionnelle::before { background: var(--hachures-or); }
-.histo-lot-card.fiche-etat-mauvais_etat::before { background: var(--hachures-ardoise); }
+.histo-lot-card.fiche-grume::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 14px; }
 .fiche-grume .badge-etat-exceptionnelle,
 .fiche-grume .badge-etat-mauvais { display: none; }
 

@@ -111,8 +111,6 @@ body {
 
 /* L'encadré « L'outil en bref » */
 .b-fiche-infos {
-  border: 1px solid var(--pierre);
-  border-radius: var(--border-radius-card);
   padding: 28px 32px;
 }
 .b-fiche-ligne {
@@ -156,7 +154,6 @@ body {
   background: var(--washi);
   color: var(--sumi);
   border: var(--border-field);
-  border-radius: var(--border-radius-inner);
   font-family: var(--font-body);
   font-size: 16px;
   font-weight: var(--font-weight-medium);
@@ -171,7 +168,6 @@ body {
   background: var(--sumi);
   color: var(--washi);
   border: none;
-  border-radius: var(--border-radius-inner);
   font-family: var(--font-body);
   font-size: 14px;
   font-weight: var(--font-weight-medium);
@@ -220,8 +216,6 @@ body {
   top: 0;
   height: 100vh;
   overflow-y: auto;
-  background: var(--washi);
-  border-right: var(--border-thin);
   display: flex;
   flex-direction: column;
   padding: 24px 16px 16px;
@@ -237,14 +231,11 @@ body {
   text-transform: uppercase;
   line-height: 1.1;
 }
-.b-nav-sous { font-size: 12px; color: var(--cendre); letter-spacing: 0.06em; }
 
 .b-commune-badge {
   align-self: flex-start;
   margin: 0 8px;
   background: var(--indigo);
-  color: var(--washi);
-  border-radius: var(--border-radius-pill);
   padding: 5px 14px;
   font-size: 12px;
   font-weight: var(--font-weight-medium);
@@ -252,11 +243,7 @@ body {
 
 .b-nav-menu { display: flex; flex-direction: column; gap: 2px; }
 .b-nav-groupe {
-  font-size: 10px;
   font-weight: var(--font-weight-semibold);
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--cendre);
   padding: 16px 8px 8px;
 }
 
@@ -280,7 +267,6 @@ body {
   transition: background 0.12s;
 }
 .b-tab:hover { background: var(--neige); }
-.b-tab.active { background: var(--indigo-clair); color: var(--indigo); }
 
 /* Le parcours du bois : 4 étapes reliées par un fil */
 .b-nav-parcours { list-style: none; position: relative; }
@@ -309,7 +295,6 @@ body {
   color: var(--cendre);
   position: relative;
 }
-.b-tab.active .b-nav-num { background: var(--indigo); border-color: var(--indigo); color: var(--washi); }
 .b-nav-txt { display: flex; flex-direction: column; gap: 1px; }
 .b-nav-lbl { font-weight: var(--font-weight-medium); }
 .b-nav-aide { font-size: 12px; color: var(--cendre); }
@@ -345,7 +330,6 @@ body {
   padding: 8px 10px;
   background: none;
   border: none;
-  border-radius: var(--border-radius-inner);
   font-family: var(--font-body);
   font-size: 14px;
   color: var(--cendre);
@@ -371,37 +355,24 @@ body {
 .b-chiffres {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
-  gap: 16px;
   padding: 24px 32px 0;
   max-width: 1344px;
   width: 100%;
   margin: 0 auto;
 }
 .b-stat-block {
-  background: var(--washi);
-  border: var(--border-thin);
-  border-radius: var(--border-radius-card);
-  padding: 18px 20px;
   display: flex;
   flex-direction: column;
   gap: 6px;
 }
-.b-stat-lbl {
-  font-size: 10px;
-  font-weight: var(--font-weight-semibold);
-  letter-spacing: 0.12em;
-  color: var(--cendre);
-  text-transform: uppercase;
-}
 .b-stat-val {
   font-size: 32px;
-  font-weight: var(--font-weight-thin);
   letter-spacing: -0.01em;
   line-height: 1;
   color: var(--sumi);
 }
 .b-stat-val-blue { color: var(--indigo); }
-.b-stat-sub { font-size: 12px; color: var(--cendre); }
+.b-stat-sub { font-size: 12px; }
 
 .b-main { flex: 1; }
 .b-panel { display: none; }
@@ -412,10 +383,7 @@ body {
 .b-page-titre {
   font-family: var(--font-display);
   font-size: 40px;
-  font-weight: var(--font-weight-medium);
   line-height: 1.05;
-  text-transform: uppercase;
-  letter-spacing: 0.01em;
   color: var(--sumi);
 }
 .b-page-accroche {
@@ -424,7 +392,6 @@ body {
   font-size: 15px;
   font-weight: var(--font-weight-thin);
   line-height: 1.6;
-  color: var(--sumi);
 }
 
 /* Pied : état des données */
@@ -444,19 +411,11 @@ body {
 
 /* ── Communs ─────────────────────────────────────────────────────────────── */
 .b-section-lbl {
-  font-size: 11px;
-  font-weight: var(--font-weight-semibold);
-  letter-spacing: 0.1em;
-  color: var(--cendre);
-  text-transform: uppercase;
   margin-bottom: 10px;
 }
 
 .b-table-wrap {
-  border: var(--border-thin);
-  border-radius: var(--border-radius-inner);
   overflow: hidden;
-  background: var(--washi);
 }
 
 .b-table {
@@ -465,21 +424,12 @@ body {
   font-size: 13px;
 }
 .b-table th {
-  background: var(--neige);
   text-align: left;
   padding: 10px 14px;
-  font-size: 11px;
-  font-weight: var(--font-weight-semibold);
-  letter-spacing: 0.06em;
-  color: var(--cendre);
-  border-bottom: var(--border-thin);
   white-space: nowrap;
 }
-.b-table td { padding: 10px 14px; border-bottom: var(--border-thin); vertical-align: middle; }
+.b-table td { padding: 10px 14px; vertical-align: middle; }
 .b-table tbody tr:last-child td { border-bottom: none; }
-.b-table tbody tr:nth-child(even) { background: var(--brume); }
-.b-table tbody tr:nth-child(odd) { background: var(--washi); }
-.b-table tbody tr:hover { background: var(--indigo-clair); }
 
 .b-tr-total td {
   background: var(--neige);
@@ -495,20 +445,12 @@ body {
 
 .b-field { display: flex; flex-direction: column; gap: 6px; }
 
-.b-field-lbl {
-  font-size: 10px;
-  font-weight: var(--font-weight-semibold);
-  letter-spacing: 0.1em;
-  color: var(--cendre);
-}
-
 /* ── Onglet MÉTROPOLE ────────────────────────────────────────────────────── */
 .b-metro-topbar {
   display: flex;
   align-items: center;
   justify-content: space-between;
   padding: 10px 24px;
-  background: var(--washi);
   border-bottom: var(--border-thin);
 }
 
@@ -520,9 +462,6 @@ body {
   font-size: 13px;
   font-weight: var(--font-weight-medium);
   background: var(--sumi);
-  color: var(--washi);
-  border: none;
-  border-radius: var(--border-radius-inner);
   cursor: pointer;
   appearance: none;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%23fff' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
@@ -576,20 +515,10 @@ body {
 }
 
 .b-filtre-card {
-  background: var(--neige);
-  border: var(--border-thin);
-  border-radius: var(--border-radius-inner);
   padding: 20px;
   display: flex;
   flex-direction: column;
   gap: 16px;
-}
-
-.b-filtre-card-titre {
-  font-size: 11px;
-  font-weight: var(--font-weight-semibold);
-  letter-spacing: 0.1em;
-  color: var(--sumi);
 }
 
 .b-select-filtre {
@@ -598,9 +527,6 @@ body {
   font-family: var(--font-body);
   font-size: 14px;
   background: var(--washi);
-  color: var(--sumi);
-  border: var(--border-thin);
-  border-radius: var(--border-radius-inner);
   cursor: pointer;
   appearance: none;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%23666' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
@@ -615,7 +541,6 @@ body {
   margin: 20px 24px;
   max-width: 620px;
   background: var(--neige);
-  border-radius: var(--border-radius-card);
   padding: 24px;
   display: flex;
   flex-direction: column;
@@ -631,7 +556,6 @@ body {
 .b-feedback-type-btn {
   background: var(--washi);
   border: 1px solid var(--pierre);
-  border-radius: var(--border-radius-card);
   font-family: var(--font-body);
   font-size: 14px;
   color: var(--sumi);
@@ -648,7 +572,6 @@ body {
   background: var(--sumi);
   color: var(--washi);
   border: none;
-  border-radius: var(--border-radius-inner);
   font-family: var(--font-body);
   font-size: 14px;
   padding: 16px;
@@ -665,7 +588,6 @@ body {
   background: var(--orange);
   color: var(--washi);
   border: none;
-  border-radius: var(--border-radius-inner);
   font-family: var(--font-body);
   font-size: 14px;
   font-weight: var(--font-weight-medium);
@@ -677,7 +599,6 @@ body {
   padding: 15px 24px;
   background: none;
   border: 1px solid var(--pierre);
-  border-radius: var(--border-radius-inner);
   font-family: var(--font-body);
   font-size: 14px;
   color: var(--sumi);
@@ -863,10 +784,8 @@ body {
 .b-trait-4 { stroke: var(--b-teinte-4); } .b-trait-5 { stroke: var(--b-teinte-5); }
 .b-trait-6 { stroke: var(--b-teinte-6); } .b-trait-7 { stroke: var(--b-teinte-7); }
 .b-donut-txt {
-  fill: var(--washi);
   font-family: var(--font-body);
   font-size: 11px;
-  font-weight: var(--font-weight-semibold);
   text-anchor: middle;
   dominant-baseline: middle;
 }
@@ -892,13 +811,8 @@ body {
 .b-mt { margin-top: 28px; }
 .b-note { font-size: 12px; color: var(--cendre); margin-top: 10px; line-height: 1.5; }
 .b-vide {
-  background: var(--washi);
-  border: var(--border-thin);
-  border-radius: var(--border-radius-inner);
   padding: 22px;
   font-size: 13px;
-  color: var(--cendre);
-  text-align: center;
 }
 .b-table td.b-td-vide { text-align: center; color: var(--cendre); padding: 22px; }
 .b-liste-cochable .b-td-vide { text-align: center; color: var(--cendre); padding: 22px; font-size: 13px; }
@@ -907,7 +821,6 @@ body {
 .b-btn {
   min-height: 44px;
   padding: 10px 20px;
-  border-radius: var(--border-radius-inner);
   font-family: var(--font-body);
   font-size: 13px;
   font-weight: var(--font-weight-medium);
@@ -915,9 +828,9 @@ body {
   white-space: nowrap;
   border: 1px solid transparent;
 }
-.b-btn-primary { background: var(--sumi); color: var(--washi); border-color: var(--sumi); }
+.b-btn-primary { background: var(--sumi); border-color: var(--sumi); }
 .b-btn-primary:hover { opacity: 0.85; }
-.b-btn-ghost { background: var(--washi); color: var(--sumi); border-color: var(--pierre); }
+.b-btn-ghost { border-color: var(--pierre); }
 .b-btn-ghost:hover { border-color: var(--sumi); }
 /* Un lien présenté comme un bouton (ex. « Voir la carte ») */
 a.b-btn { display: inline-flex; align-items: center; text-decoration: none; box-sizing: border-box; }
@@ -928,18 +841,13 @@ a.b-btn { display: inline-flex; align-items: center; text-decoration: none; box-
 
 /* ── Badges ─────────────────────────────────────────────────────────────── */
 .b-badge {
-  display: inline-block;
-  padding: 3px 9px;
-  border-radius: var(--border-radius-pill);
   font-size: 11px;
-  font-weight: var(--font-weight-medium);
   line-height: 1.4;
   white-space: nowrap;
-  border: 1px solid transparent;
 }
 .b-badge-ok       { background: var(--indigo-clair); color: var(--indigo); border-color: var(--indigo); } /* date calculée par l'app */
-.b-badge-alerte   { background: var(--orange); color: var(--sumi); border-color: var(--orange); font-weight: var(--font-weight-semibold); }
-.b-badge-depasse  { background: var(--rouge); color: var(--washi); border-color: var(--rouge); font-weight: var(--font-weight-semibold); }
+.b-badge-alerte   { background: var(--orange); font-weight: var(--font-weight-semibold); }
+.b-badge-depasse  { background: var(--rouge); font-weight: var(--font-weight-semibold); }
 .b-badge-campagne { background: var(--sumi); color: var(--washi); border-color: var(--sumi); }
 .b-badge-neutre   { background: var(--neige); color: var(--sumi); border-color: var(--pierre); }
 .b-badge-sechage  { background: var(--washi); color: var(--sumi); border: 1px dashed var(--sumi); }
@@ -968,7 +876,6 @@ a.b-btn { display: inline-flex; align-items: center; text-decoration: none; box-
   grid-template-columns: repeat(3, 1fr);
   gap: 12px;
   background: var(--neige);
-  border-radius: var(--border-radius-inner);
   padding: 14px 16px;
 }
 .b-etape { display: flex; gap: 10px; align-items: flex-start; color: var(--cendre); }
@@ -1002,7 +909,6 @@ a.b-btn { display: inline-flex; align-items: center; text-decoration: none; box-
 }
 .b-modale {
   background: var(--washi);
-  border-radius: var(--border-radius-card);
   width: 600px;
   max-width: 100%;
   max-height: 92vh;
@@ -1031,20 +937,10 @@ a.b-btn { display: inline-flex; align-items: center; text-decoration: none; box-
 
 .b-champ { display: flex; flex-direction: column; gap: 6px; }
 .b-champ-court { max-width: 240px; }
-.b-champ-lbl {
-  font-size: 10px;
-  font-weight: var(--font-weight-semibold);
-  letter-spacing: 0.1em;
-  color: var(--cendre);
-  text-transform: uppercase;
-}
 .b-input {
   min-height: 44px;
   padding: 9px 12px;
   background: var(--washi);
-  color: var(--sumi);
-  border: var(--border-field);
-  border-radius: var(--border-radius-inner);
   font-family: var(--font-body);
   font-size: 14px;
   width: 100%;
@@ -1055,16 +951,12 @@ a.b-btn { display: inline-flex; align-items: center; text-decoration: none; box-
 .b-liste-cochable {
   max-height: 280px;
   overflow-y: auto;
-  border: var(--border-thin);
-  border-radius: var(--border-radius-inner);
 }
 .b-qte { display: flex; gap: 8px; align-items: center; }
 .b-qte .b-input { width: 96px; }
 
 /* Préparation et clôture d'une campagne */
 .b-prep-grume {
-  border: var(--border-thin);
-  border-radius: var(--border-radius-inner);
   padding: 12px 16px;
   background: var(--washi);
 }
@@ -1233,7 +1125,6 @@ a.b-btn { display: inline-flex; align-items: center; text-decoration: none; box-
 
 .b-mentions-encadre {
   background: var(--neige);
-  border-radius: var(--border-radius-inner);
   padding: 16px 18px;
   margin: 14px 0;
   font-size: 14px;
@@ -1258,7 +1149,6 @@ a.b-btn { display: inline-flex; align-items: center; text-decoration: none; box-
   padding: 8px 10px;
   background: none;
   border: none;
-  border-radius: var(--border-radius-inner);
   font-family: var(--font-body);
   font-size: 14px;
   color: var(--cendre);
@@ -1294,7 +1184,7 @@ a.b-btn { display: inline-flex; align-items: center; text-decoration: none; box-
 
 /* ═══ Trait à main levée (25 nov. 2026) ═══
    Même esprit que l'app mobile : trait d'encre, coins un peu inégaux
-   (variables dans ../theme.css). Pour revenir en arrière, retirer ce bloc. */
+   (variables dans ../theme.css). */
 
 /* Cadres */
 .b-stat-block,
@@ -1328,9 +1218,8 @@ a.b-btn { display: inline-flex; align-items: center; text-decoration: none; box-
 /* ═══ Camembert des grumes : couleurs des essences (25 nov. 2026) ═══
    Les mêmes que le mobile et la carte (variables --ec-… de theme.css).
    Le dégradé d'indigo reste pour le camembert des communes (données d'ensemble). */
-.b-part-essence { stroke: var(--washi); stroke-width: 1.5; }
 /* Pourcentage lisible sur une couleur claire comme foncée : liseré sombre */
-.b-donut-txt { paint-order: stroke; stroke: rgba(15, 15, 14, 0.55); stroke-width: 2.5px; stroke-linejoin: round; }
+.b-donut-txt { stroke-width: 2.5px; stroke-linejoin: round; }
 .b-ess-aulne { fill: var(--ec-aulne); background: var(--ec-aulne); }
 .b-ess-autre { fill: var(--ec-autre); background: var(--ec-autre); }
 .b-ess-cedre { fill: var(--ec-cedre); background: var(--ec-cedre); }
@@ -1389,7 +1278,6 @@ body { font-variant-numeric: tabular-nums; }
 .b-table-wrap { border: none; border-radius: 0; box-shadow: none; background: none; }
 .b-table th { background: none; text-transform: none; letter-spacing: .02em; color: var(--cendre); font-weight: 400; font-size: 13px; border-bottom: 1px solid var(--encre); }
 .b-table tbody tr:nth-child(even), .b-table tbody tr:nth-child(odd) { background: none; }
-.b-table td { border-bottom: 1px solid var(--brume); }
 .b-table tbody tr:hover { background: var(--neige); }
 
 /* Boutons : action pleine en cadre indigo hachuré, les autres au trait fin */

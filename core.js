@@ -597,8 +597,201 @@ var DuramenCore = (function () {
     return estimerDebit(grume, { type: 'plot', epaisseur_mm: epaisseurMm }).volume;
   }
 
+  // ═══ Fonctions communes au mobile et au bureau (ajouts du 27 déc. 2026) ═══
+  // Écrites une seule fois ici, au lieu d'une copie dans chaque version : la
+  // règle ne peut plus changer d'un côté sans l'autre.
+  // Ajouts uniquement : aucune fonction existante n'est modifiée.
+
+  // Précision des volumes : le millième de m³ (1 dm³), usage de la filière
+  // bois (règles de mesurage ATIBT). Tout volume enregistré passe ici.
+  function arrondiM3(v) { return Math.round((v || 0) * 1000) / 1000; }
+
+  // Nombre à la française : « 3,50 »
+  function formatNb(v, dec) { return (parseFloat(v) || 0).toFixed(dec).replace('.', ','); }
+
+  // Date au format AAAA-MM-JJ, à l'heure de l'appareil. Sans date : aujourd'hui.
+  function jourLocalISO(d) {
+    var x = d ? new Date(d) : new Date();
+    return x.getFullYear() + '-' + ('0' + (x.getMonth() + 1)).slice(-2) + '-' + ('0' + x.getDate()).slice(-2);
+  }
+
+  // Volume d'une grume (m³) : V = π × (d/200)² × L
+  function calcVol(d, l) { return Math.PI * Math.pow(d / 200, 2) * l; }
+
+  // Volume d'une sortie, prêt à valider et à enregistrer.
+  // Chaque volume est arrondi au millième : la somme des grumes choisies peut
+  // différer du stock de quelques millièmes.
+  // - La sortie emporte les dernières grumes de l'essence : elle vaut
+  //   exactement le stock restant. Le stock tombe à zéro, sans reste.
+  // - Sinon, un dépassement de 1 dm³ par grume au plus est ramené au stock.
+  function volumeSortie(essence, volume, videEssence) {
+    var v = arrondiM3(volume);
+    var s = getStock()[essence];
+    if (!s) return v;
+    if (videEssence) return s.dispo;
+    var tolerance = 0.001 * Math.max(1, s.nbGrumes);
+    if (v > s.dispo && v - s.dispo <= tolerance) v = s.dispo;
+    return v;
+  }
+
+  // Volume d'une pièce d'une ligne du stock produits
+  function volumePiece(l) { return l.restant > 0 ? (l.volumeRestant || 0) / l.restant : 0; }
+
+  // Une campagne est clôturée dès qu'un sciage y est rattaché (jamais enregistré)
+  function campagneCloturee(c) {
+    var extsData = (typeof extractions !== 'undefined') ? extractions : [];
+    return extsData.some(function (e) { return e.campagne_id === c.id; });
+  }
+  function campagnesOuvertes() {
+    var campData = (typeof campagnes !== 'undefined') ? campagnes : [];
+    return campData.filter(function (c) { return !campagneCloturee(c); });
+  }
+  // Grumes prises par une campagne ouverte : id de grume → campagne
+  function grumesADebiter() {
+    var map = {};
+    campagnesOuvertes().forEach(function (c) {
+      (c.lignes || []).forEach(function (l) { map[l.grume_id] = c; });
+    });
+    return map;
+  }
+  // Grumes de la plus urgente à la moins urgente à débiter
+  function grumesParUrgence(liste) {
+    var now = new Date();
+    return liste.slice().sort(function (a, b) {
+      return urgenceDebitGrume(b, now).ratio - urgenceDebitGrume(a, now).ratio;
+    });
+  }
+
+  // Débit demandé d'une ligne de campagne, en toutes lettres
+  function texteDemande(l) {
+    if (Array.isArray(l.debits) && l.debits.length) {
+      return l.debits.map(function (d) {
+        var q = ' · ' + d.quantite + (d.type === 'avive' ? ' pièce' : ' planche') + (d.quantite > 1 ? 's' : '');
+        return d.type === 'avive'
+          ? 'Avivé ' + d.epaisseur_mm + ' × ' + d.largeur_mm + ' mm' + q
+          : 'Plot ' + d.epaisseur_mm + ' mm' + q;
+      }).join(' + ');
+    }
+    // Campagnes du 4 nov. 2026 et avant : un seul débit par grume
+    var est = l.estimation_quantite ? ' · ~' + l.estimation_quantite + (l.type === 'avive' ? ' pièces' : ' planches') : '';
+    if (l.type === 'avive') return 'Avivé · ' + l.epaisseur_mm + ' × ' + l.largeur_mm + ' mm' + est;
+    return 'Plot · ' + l.epaisseur_mm + ' mm' + est;
+  }
+  function texteProduit(p) {
+    var lon = formatNb(p.longueur_m, 2) + ' m';
+    if (p.type === 'avive') return 'Avivé ' + p.epaisseur_mm + ' × ' + p.largeur_mm + ' mm · ' + lon;
+    return 'Plot ' + p.epaisseur_mm + ' mm · ' + lon;
+  }
+
+  // Débits demandés pour une grume. Ancien brouillon (un seul débit par
+  // grume) : converti en liste d'un débit.
+  function debitsDuChoix(ch) {
+    if (!Array.isArray(ch.debits)) {
+      ch.debits = [{ type: ch.type || 'plot', epaisseur_mm: ch.epaisseur_mm || 27,
+                     largeur_mm: ch.largeur_mm || 0, quantite: 0, auto: true }];
+    }
+    return ch.debits;
+  }
+  // Quantité calculée par l'app pour les débits non retouchés à la main :
+  // en plot, ce qui tient dans le diamètre restant ; en avivé, l'estimation.
+  function recalculerDebitsAuto(g, debits) {
+    debits.forEach(function (d, i) {
+      if (!d.auto) return;
+      d.quantite = d.type === 'plot' ? planchesPossibles(g, debits, i) : estimerDebit(g, d).quantite;
+    });
+  }
+  // Produits pré-remplis à la clôture : un par débit demandé
+  function produitsDepuisDemande(l) {
+    var debits = Array.isArray(l.debits) && l.debits.length ? l.debits
+      : [{ type: l.type, epaisseur_mm: l.epaisseur_mm, largeur_mm: l.largeur_mm, quantite: l.estimation_quantite }];
+    return debits.map(function (d) {
+      return { type: d.type, epaisseur_mm: d.epaisseur_mm, largeur_mm: d.type === 'avive' ? d.largeur_mm : null,
+               longueur_m: l.longueur, quantite: d.quantite || 0 };
+    });
+  }
+  function produitValide(p) {
+    return p.quantite > 0 && p.epaisseur_mm > 0 && p.longueur_m > 0 && (p.type !== 'avive' || p.largeur_mm > 0);
+  }
+
+  // Produits de la métropole (fonction produits_partages de la base), au
+  // format de getStockProduits()
+  function normaliserProduitsPartages(rows) {
+    return (rows || []).map(function (r) {
+      return {
+        cle: r.cle, commune: r.commune, essence: r.essence, type: r.type,
+        epaisseur_mm: r.epaisseur_mm, largeur_mm: r.largeur_mm, longueur_m: r.longueur_m,
+        quantite: parseFloat(r.quantite) || 0, restant: parseFloat(r.quantite_restante) || 0,
+        volumeRestant: parseFloat(r.volume_restant) || 0, grume_nom: '',
+        dateSciage: r.date_sciage,
+        dateSecAir: dateSecAir(r.date_sciage, { type: r.type, epaisseur_mm: r.epaisseur_mm, largeur_mm: r.largeur_mm })
+      };
+    });
+  }
+
+  // Choix de provenance et de cause : les mêmes à la saisie et à la correction
+  var OPTIONS_PROVENANCE = [
+    ['Alignement', 'Alignement urbain'], ['Bosquet', 'Bosquet'],
+    ['Forêt', 'Forêt'], ['Haie bocagère', 'Haie bocagère'], ['Parc', 'Parc municipal'],
+    ['Autre', 'Autre'], ['Inconnue', 'Inconnue']
+  ];
+  // « Coupe sécuritaire » retirée le 24 nov. 2026 : ses grumes sont passées
+  // en « Coupe sanitaire ». « Autre » ouvre un champ pour écrire la cause.
+  var OPTIONS_CAUSE = [
+    ['Coupe sanitaire', 'Coupe sanitaire'],
+    ['Intempérie', 'Intempérie (tempête, neige…)'],
+    ['Aménagement', 'Aménagement urbain'],
+    ['Gestion durable', 'Gestion durable'],
+    ['Autre', 'Autre'], ['Inconnue', 'Inconnue']
+  ];
+  var VALEUR_AUTRE = '__autre__';
+
+  // Noms ajoutés par la commune ([{ type, nom }]) → liste d'un type, sans doublon
+  function nomsUniques(liste, type) {
+    var vus = {}, noms = [];
+    liste.forEach(function (n) {
+      if (!n || n.type !== type) return;
+      var k = cleNom(n.nom);
+      if (!k || vus[k]) return;
+      vus[k] = true;
+      noms.push(n.nom);
+    });
+    return noms.sort(function (a, b) { return a.localeCompare(b, 'fr'); });
+  }
+  // Choix de base, puis noms de la commune, puis « Autre… », puis « Inconnue »
+  function optionsAvecNoms(base, noms) {
+    var choix    = base.filter(function (o) { return o[0] !== 'Autre' && o[0] !== 'Inconnue'; });
+    var inconnue = base.filter(function (o) { return o[0] === 'Inconnue'; });
+    var cles = {};
+    choix.forEach(function (o) { cles[cleNom(o[0])] = true; });
+    var perso = noms.filter(function (n) { return !cles[cleNom(n)]; }).map(function (n) { return [n, n]; });
+    return choix.concat(perso, [[VALEUR_AUTRE, 'Autre… (écrire le nom)']], inconnue);
+  }
+  // Texte écrit dans « Autre » → { valeur, nouveau }. S'il correspond à un
+  // choix de la liste (aux accents et majuscules près), on garde ce choix.
+  function resoudreNomAutre(options, texte) {
+    var t = String(texte || '').replace(/\s+/g, ' ').trim().slice(0, 60);
+    if (!t) return { valeur: '', nouveau: false };
+    var k = cleNom(t);
+    for (var i = 0; i < options.length; i++) {
+      var o = options[i];
+      if (!o[0] || o[0] === VALEUR_AUTRE) continue;
+      if (cleNom(o[0]) === k || cleNom(o[1]) === k) return { valeur: o[0], nouveau: false };
+    }
+    return { valeur: t.charAt(0).toUpperCase() + t.slice(1), nouveau: true };
+  }
+
   // ─── API publique ─────────────────────────────────────────────────────────
   return {
+    arrondiM3: arrondiM3, formatNb: formatNb, jourLocalISO: jourLocalISO, calcVol: calcVol,
+    volumeSortie: volumeSortie, volumePiece: volumePiece, clesGrumesSorties: clesGrumesSorties,
+    campagneCloturee: campagneCloturee, campagnesOuvertes: campagnesOuvertes,
+    grumesADebiter: grumesADebiter, grumesParUrgence: grumesParUrgence,
+    texteDemande: texteDemande, texteProduit: texteProduit,
+    debitsDuChoix: debitsDuChoix, recalculerDebitsAuto: recalculerDebitsAuto,
+    produitsDepuisDemande: produitsDepuisDemande, produitValide: produitValide,
+    normaliserProduitsPartages: normaliserProduitsPartages,
+    OPTIONS_PROVENANCE: OPTIONS_PROVENANCE, OPTIONS_CAUSE: OPTIONS_CAUSE, VALEUR_AUTRE: VALEUR_AUTRE,
+    nomsUniques: nomsUniques, optionsAvecNoms: optionsAvecNoms, resoudreNomAutre: resoudreNomAutre,
     getReservations:        getReservations,
     grumesReservees:        grumesReservees,
     getStockProduitsLibres: getStockProduitsLibres,
@@ -627,18 +820,11 @@ var DuramenCore = (function () {
     planchesPossibles:     planchesPossibles,
     ESSENCES_INFO:   ESSENCES_INFO,
     ESSENCES_ORDRE:  ESSENCES_ORDRE,
-    TRAIT_SCIE_MM:   TRAIT_SCIE_MM,
-    RENDEMENT_GEOM:  RENDEMENT_GEOM,
     prefixeCommune:  prefixeCommune,
     EPAISSEURS_PLOT:    EPAISSEURS_PLOT,
-    SEUIL_ALERTE_DEBIT: SEUIL_ALERTE_DEBIT,
-    SECHAGE_ANS_PAR_CM: SECHAGE_ANS_PAR_CM,
-    dureeMaxGrume:      dureeMaxGrume,
     mesuresGrume:       mesuresGrume,
-    urgenceDebit:       urgenceDebit,
     estimerDebit:       estimerDebit,
     volumeProduit:      volumeProduit,
-    plusPetiteCote:     plusPetiteCote,
     dateSecAir:         dateSecAir,
     getGrumesEnStock:   getGrumesEnStock,
     getStockProduits:   getStockProduits,

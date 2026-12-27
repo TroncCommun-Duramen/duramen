@@ -22,14 +22,10 @@
   --rouge:        #c0392b;
   --orange:       #d35400;
   --vert:         #788d5d;   /* validation, enregistrement */
-  --mousse:       #56705A;   /* fond du pictogramme « Voir la carte » (25 nov. 2026) */
 
   /* ─── Pictogrammes de l'accueil : harmonie « Terre et sépia » (25 nov. 2026) ───
      Cinq tons de même intensité, symbole blanc. */
   --picto-ajouter:  #2E2B26;   /* sépia noir */
-  --picto-voir:     #34458A;   /* indigo */
-  --picto-sortir:   #8A6F4E;   /* ocre brun */
-  --picto-carte:    #5F7A5B;   /* mousse */
   --picto-ticket:   #A8573A;   /* rouille */
 
   /* ─── État de la grume (24 nov. 2026) ─── */
@@ -54,23 +50,17 @@
   /* ─── Rayons ─── */
   --border-radius-sm:    2px;
   --border-radius-md:    4px;
-  --border-radius-bar:   3px;   /* barres de progression */
   --border-radius-btn:   10px;  /* boutons icône et toggles */
   --border-radius-inner: 8px;   /* cards internes, cadre valeur calculée */
   --border-radius-card:  12px;  /* cartes et boutons mobiles */
   --border-radius-pill:  20px;  /* badge commune, chips pilule */
   --border-radius-sheet: 14px;  /* arrondis top des bottom sheets */
-  --border-radius-lg:    18px;  /* cadre téléphone uniquement */
 
   /* ─── Couleurs composées ─── */
   --indigo-border:  rgba(43, 63, 140, 0.2);    /* séparateur indigo léger */
-  --indigo-sombre:  #1f2e6a;                    /* hover bouton indigo */
   --overlay-light:  rgba(15, 15, 14, 0.4);     /* fond overlay bottom sheets */
   --overlay:        rgba(15, 15, 14, 0.5);     /* fond overlay chargement */
   --overlay-dark:   rgba(15, 15, 14, 0.6);     /* fond overlay modales */
-  --blanc-semi:     rgba(255, 255, 255, 0.65); /* labels sur fond sombre */
-  --blanc-alpha:    rgba(255, 255, 255, 0.12); /* icône sur bouton sumi */
-  --rouge-rgb:      192, 57, 43;               /* pour dégradés rouge semi-transparent */
 
   /* ─── Ombres portées (relief léger des cartes et des fenêtres) ─── */
   --ombre-carte:  0 1px 2px rgba(15, 15, 14, 0.04), 0 2px 8px rgba(15, 15, 14, 0.05);

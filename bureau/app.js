@@ -66,6 +66,12 @@ function bSbRpc(fonction, params) {
   return bRequete('rpc/' + fonction, { method: 'POST', body: JSON.stringify(params || {}) }, DELAI_ENVOI_MS, fonction);
 }
 
+// Fonctions communes au mobile et au bureau : écrites une seule fois, dans ../core.js
+var { arrondiM3, calcVol, volumeSortie, volumePiece, campagneCloturee, campagnesOuvertes, grumesADebiter,
+      grumesParUrgence, texteDemande, texteProduit, debitsDuChoix, recalculerDebitsAuto, produitsDepuisDemande,
+      produitValide, optionsAvecNoms, resoudreNomAutre, VALEUR_AUTRE } = DuramenCore;
+var fmtNb = DuramenCore.formatNb, jourISO = DuramenCore.jourLocalISO;
+
 // ═══════════ ÉTAT ═══════════
 // `lots` et `extractions` : noms imposés par DuramenCore.
 var lots           = [];
@@ -98,40 +104,18 @@ function bouton(cls, txt, action) {
   return b;
 }
 
-// Le millième de m³ (1 dm³) : usage de la filière bois, comme sur le mobile.
-function arrondiM3(v) { return Math.round((v || 0) * 1000) / 1000; }
 function m3(v) { return (parseFloat(v) || 0).toFixed(3) + ' m³'; }
-function fmtNb(v, dec) { return (parseFloat(v) || 0).toFixed(dec).replace('.', ','); }
 function fmtDate(d) {
   if (!d) return '—';
   var x = new Date(String(d).length === 10 ? d + 'T12:00:00' : d);
   return isNaN(x) ? '—' : x.toLocaleDateString('fr-FR');
 }
-function jourISO(d) {
-  var x = d || new Date();
-  return x.getFullYear() + '-' + ('0' + (x.getMonth() + 1)).slice(-2) + '-' + ('0' + x.getDate()).slice(-2);
-}
 function pl(n, singulier, pluriel) { return n + ' ' + (n > 1 ? (pluriel || singulier + 's') : singulier); }
-function calcVol(d, l) { return Math.PI * Math.pow(d / 200, 2) * l; }
 function lireLocal(cle) {
   try { return JSON.parse(localStorage.getItem(cle) || 'null'); } catch (e) { return null; }
 }
 function ecrireLocal(cle, v) { try { localStorage.setItem(cle, JSON.stringify(v)); } catch (e) {} }
 function effacerLocal(cle) { try { localStorage.removeItem(cle); } catch (e) {} }
-
-// Même règle que la version mobile :
-// - la sortie emporte les dernières grumes de l'essence : elle vaut
-//   exactement le stock restant ;
-// - sinon, un dépassement de 1 dm³ par grume au plus est ramené au stock.
-function volumeSortie(essence, volume, videEssence) {
-  var v = arrondiM3(volume);
-  var s = DuramenCore.getStock()[essence];
-  if (!s) return v;
-  if (videEssence) return s.dispo;
-  var tolerance = 0.001 * Math.max(1, s.nbGrumes);
-  if (v > s.dispo && v - s.dispo <= tolerance) v = s.dispo;
-  return v;
-}
 
 // ═══════════ UI ═══════════
 function bShowLoading(on) {
@@ -324,7 +308,7 @@ async function bChargerDonnees(options) {
         bSbSelect('rpc/bois_reserve_partage', '').catch(function () { return null; })
       ]);
       bMetroGrumes   = m[0] || [];
-      bMetroProduits = bNormaliserProduitsPartages(m[1]);
+      bMetroProduits = DuramenCore.normaliserProduitsPartages(m[1]);
       if (m[2]) bMetroReserve = { grumes: {}, produits: {} };
       (m[2] || []).forEach(function (x) {
         if (x.grume_id) bMetroReserve.grumes[x.grume_id] = true;
@@ -342,47 +326,12 @@ async function bChargerDonnees(options) {
   }
 }
 
-function bNormaliserProduitsPartages(rows) {
-  return (rows || []).map(function (r) {
-    return {
-      cle: r.cle, commune: r.commune, essence: r.essence, type: r.type,
-      epaisseur_mm: r.epaisseur_mm, largeur_mm: r.largeur_mm, longueur_m: r.longueur_m,
-      quantite: parseFloat(r.quantite) || 0, restant: parseFloat(r.quantite_restante) || 0,
-      volumeRestant: parseFloat(r.volume_restant) || 0, grume_nom: '',
-      dateSciage: r.date_sciage,
-      dateSecAir: DuramenCore.dateSecAir(r.date_sciage, { type: r.type, epaisseur_mm: r.epaisseur_mm, largeur_mm: r.largeur_mm })
-    };
-  });
-}
-
-// ─── États calculés (jamais enregistrés), comme sur le mobile ─────────────
-// Une campagne est clôturée dès qu'un sciage y est rattaché.
-function campagneCloturee(c) {
-  return extractions.some(function (e) { return e.campagne_id === c.id; });
-}
-function campagnesOuvertes() {
-  return campagnes.filter(function (c) { return !campagneCloturee(c); });
-}
-// Grumes réservées par une campagne ouverte : id de grume → campagne
-function grumesADebiter() {
-  var map = {};
-  campagnesOuvertes().forEach(function (c) {
-    (c.lignes || []).forEach(function (l) { map[l.grume_id] = c; });
-  });
-  return map;
-}
 function clesGrumesSorties() {
   var cles = {};
   extractions.forEach(function (ex) {
     (ex.grumes_keys || []).forEach(function (k) { cles[k] = ex; });
   });
   return cles;
-}
-function grumesParUrgence(liste) {
-  var now = new Date();
-  return liste.slice().sort(function (a, b) {
-    return DuramenCore.urgenceDebitGrume(b, now).ratio - DuramenCore.urgenceDebitGrume(a, now).ratio;
-  });
 }
 // Grumes libres : en stock brut et dans aucune campagne en préparation
 function grumesLibres() {
@@ -410,24 +359,6 @@ function texteDimensions(g) {
 function texteAbattage(g) {
   if (DuramenCore.abattageInconnu(g)) return 'Date inconnue';
   return fmtDate(g.date_abattage || g.date_iso || g.created_at);
-}
-function texteDemande(l) {
-  if (Array.isArray(l.debits) && l.debits.length) {
-    return l.debits.map(function (d) {
-      var q = ' · ' + d.quantite + (d.type === 'avive' ? ' pièce' : ' planche') + (d.quantite > 1 ? 's' : '');
-      return d.type === 'avive'
-        ? 'Avivé ' + d.epaisseur_mm + ' × ' + d.largeur_mm + ' mm' + q
-        : 'Plot ' + d.epaisseur_mm + ' mm' + q;
-    }).join(' + ');
-  }
-  var est = l.estimation_quantite ? ' · ~' + l.estimation_quantite + (l.type === 'avive' ? ' pièces' : ' planches') : '';
-  if (l.type === 'avive') return 'Avivé · ' + l.epaisseur_mm + ' × ' + l.largeur_mm + ' mm' + est;
-  return 'Plot · ' + l.epaisseur_mm + ' mm' + est;
-}
-function texteProduit(p) {
-  var lon = fmtNb(p.longueur_m, 2) + ' m';
-  if (p.type === 'avive') return 'Avivé ' + p.epaisseur_mm + ' × ' + p.largeur_mm + ' mm · ' + lon;
-  return 'Plot ' + p.epaisseur_mm + ' mm · ' + lon;
 }
 function unitePieces(type, n) {
   return type === 'avive' ? (n > 1 ? 'pièces' : 'pièce') : (n > 1 ? 'planches' : 'planche');
@@ -575,7 +506,7 @@ function bDessinerEssences(grumes) {
   if (total === 0) { legende.appendChild(el('span', 'b-donut-vide', 'Aucune grume en stock.')); return; }
 
   var cx = 100, cy = 100, r = 92, a0 = -Math.PI / 2;
-  essences.forEach(function (ess, i) {
+  essences.forEach(function (ess) {
     var pct = parEss[ess] / total;
     var a1  = a0 + pct * 2 * Math.PI;
     var path = document.createElementNS(SVG_NS, 'path');
@@ -763,23 +694,7 @@ async function bEnregistrerPosition(g, choix) {
 // que la grume n'est dans aucune campagne de sciage. La base revérifie tout
 // (fonction corriger_grume dans Supabase).
 
-// Mêmes choix que la saisie sur le mobile
-var B_OPTIONS_PROVENANCE = [
-  ['Alignement', 'Alignement urbain'], ['Bosquet', 'Bosquet'],
-  ['Forêt', 'Forêt'], ['Haie bocagère', 'Haie bocagère'], ['Parc', 'Parc municipal'],
-  ['Autre', 'Autre'], ['Inconnue', 'Inconnue']
-];
-var B_OPTIONS_CAUSE = [
-  ['Coupe sanitaire', 'Coupe sanitaire'],
-  ['Intempérie', 'Intempérie (tempête, neige…)'],
-  ['Aménagement', 'Aménagement urbain'],
-  ['Gestion durable', 'Gestion durable'],
-  ['Autre', 'Autre'], ['Inconnue', 'Inconnue']
-];
 
-// ─── Noms ajoutés par la commune avec « Autre » (cause, essence) ─────────
-// Mêmes noms que sur le mobile (table noms_personnalises).
-var B_VALEUR_AUTRE = '__autre__';
 var bNomsPerso = [];
 var bReglages  = {};
 var bTempetes  = [];   // noms de tempête, partagés entre toutes les communes
@@ -790,39 +705,7 @@ function bLimiteScierie() {
   return bReglages.diametre_max_scierie_cm || DuramenCore.DIAMETRE_GROS_BOUT_MAX_DEFAUT;
 }
 function bNomsDuType(type) {
-  var vus = {}, liste = [];
-  bNomsPerso.forEach(function (n) {
-    if (n.type !== type) return;
-    var k = DuramenCore.cleNom(n.nom);
-    if (!k || vus[k]) return;
-    vus[k] = true;
-    liste.push(n.nom);
-  });
-  return liste.sort(function (a, b) { return a.localeCompare(b, 'fr'); });
-}
-// Choix de base, puis noms de la commune, puis « Autre… », puis « Inconnue »
-function bOptionsAvecNoms(base, type) {
-  var choix    = base.filter(function (o) { return o[0] !== 'Autre' && o[0] !== 'Inconnue'; });
-  var inconnue = base.filter(function (o) { return o[0] === 'Inconnue'; });
-  var cles = {};
-  choix.forEach(function (o) { cles[DuramenCore.cleNom(o[0])] = true; });
-  var perso = bNomsDuType(type)
-    .filter(function (n) { return !cles[DuramenCore.cleNom(n)]; })
-    .map(function (n) { return [n, n]; });
-  return choix.concat(perso, [[B_VALEUR_AUTRE, 'Autre… (écrire le nom)']], inconnue);
-}
-// Texte écrit dans « Autre » → { valeur, nouveau }. S'il correspond à un
-// choix de la liste (aux accents et majuscules près), on garde ce choix.
-function bResoudreNomAutre(options, texte) {
-  var t = String(texte || '').replace(/\s+/g, ' ').trim().slice(0, 60);
-  if (!t) return { valeur: '', nouveau: false };
-  var k = DuramenCore.cleNom(t);
-  for (var i = 0; i < options.length; i++) {
-    var o = options[i];
-    if (!o[0] || o[0] === B_VALEUR_AUTRE) continue;
-    if (DuramenCore.cleNom(o[0]) === k || DuramenCore.cleNom(o[1]) === k) return { valeur: o[0], nouveau: false };
-  }
-  return { valeur: t.charAt(0).toUpperCase() + t.slice(1), nouveau: true };
+  return DuramenCore.nomsUniques(bNomsPerso, type);
 }
 // Liste avec « Autre… » : ce choix ouvre un champ pour écrire le nom
 function bChoixAvecAutre(options, valeur) {
@@ -833,14 +716,14 @@ function bChoixAvecAutre(options, valeur) {
   var bloc = el('div', 'b-choix-autre');
   bloc.appendChild(s);
   bloc.appendChild(inp);
-  function maj() { inp.classList.toggle('hidden', s.value !== B_VALEUR_AUTRE); }
-  s.addEventListener('change', function () { maj(); if (s.value === B_VALEUR_AUTRE) inp.focus(); });
+  function maj() { inp.classList.toggle('hidden', s.value !== VALEUR_AUTRE); }
+  s.addEventListener('change', function () { maj(); if (s.value === VALEUR_AUTRE) inp.focus(); });
   maj();
   return {
     el: bloc,
     lire: function () {
-      if (s.value !== B_VALEUR_AUTRE) return { valeur: s.value, nouveau: false };
-      return bResoudreNomAutre(liste, inp.value);
+      if (s.value !== VALEUR_AUTRE) return { valeur: s.value, nouveau: false };
+      return resoudreNomAutre(liste, inp.value);
     }
   };
 }
@@ -962,9 +845,9 @@ function bOuvrirCorrectionGrume(id) {
   var md = bOuvrirModale('Corriger la grume — ' + nomGrume(g),
     'Tout se corrige sauf le numéro. Le volume se recalcule.');
 
-  var sEss = bChoixAvecAutre(bOptionsAvecNoms(DuramenCore.ESSENCES_ORDRE.map(function (e) { return [e, e]; }), 'essence'), g.essence);
-  var sPro = bSelectCorrection(B_OPTIONS_PROVENANCE, g.provenance);
-  var sCau = bChoixAvecAutre(bOptionsAvecNoms(B_OPTIONS_CAUSE, 'cause'), g.cause);
+  var sEss = bChoixAvecAutre(optionsAvecNoms(DuramenCore.ESSENCES_ORDRE.map(function (e) { return [e, e]; }), bNomsDuType('essence')), g.essence);
+  var sPro = bSelectCorrection(DuramenCore.OPTIONS_PROVENANCE, g.provenance);
+  var sCau = bChoixAvecAutre(optionsAvecNoms(DuramenCore.OPTIONS_CAUSE, bNomsDuType('cause')), g.cause);
   var sEtat = bSelectCorrection(DuramenCore.ETATS_GRUME, g.etat || 'standard');
   var sTem  = bChampTempete(g.nom_intemperie);
   var sParc = bChampParc(g.nom_parc);
@@ -1397,23 +1280,6 @@ var campDraft = null;
 function cleBrouillonCampagne() { return 'duramen_bureau_draft_campagne_' + bCommune.nom; }
 function sauverCampDraft() { ecrireLocal(cleBrouillonCampagne(), campDraft); }
 
-// Débits demandés pour une grume
-function debitsDuChoix(ch) {
-  if (!Array.isArray(ch.debits)) {
-    ch.debits = [{ type: 'plot', epaisseur_mm: 27, largeur_mm: 0, quantite: 0, auto: true }];
-  }
-  return ch.debits;
-}
-// Quantité calculée par l'app pour les débits non retouchés à la main :
-// en plot, ce qui tient dans le diamètre restant ; en avivé, l'estimation.
-function recalculerDebitsAuto(g, debits) {
-  debits.forEach(function (d, i) {
-    if (!d.auto) return;
-    d.quantite = d.type === 'plot'
-      ? DuramenCore.planchesPossibles(g, debits, i)
-      : DuramenCore.estimerDebit(g, d).quantite;
-  });
-}
 
 function bOuvrirPreparation() {
   campDraft = lireLocal(cleBrouillonCampagne()) || { date_prevue: jourISO(), choix: {} };
@@ -1728,19 +1594,6 @@ var clotDraft = null;
 function cleBrouillonCloture() { return 'duramen_bureau_draft_cloture_' + bCommune.nom; }
 function sauverClotDraft() { ecrireLocal(cleBrouillonCloture(), clotDraft); }
 
-function produitsDepuisDemande(l) {
-  if (Array.isArray(l.debits) && l.debits.length) {
-    return l.debits.map(function (d) {
-      return { type: d.type, epaisseur_mm: d.epaisseur_mm, largeur_mm: d.type === 'avive' ? d.largeur_mm : null,
-               longueur_m: l.longueur, quantite: d.quantite || 0 };
-    });
-  }
-  return [{ type: l.type, epaisseur_mm: l.epaisseur_mm, largeur_mm: l.type === 'avive' ? l.largeur_mm : null,
-            longueur_m: l.longueur, quantite: l.estimation_quantite || 0 }];
-}
-function produitValide(p) {
-  return p.quantite > 0 && p.epaisseur_mm > 0 && p.longueur_m > 0 && (p.type !== 'avive' || p.largeur_mm > 0);
-}
 
 function bOuvrirCloture(c) {
   var d = lireLocal(cleBrouillonCloture());
@@ -1983,9 +1836,6 @@ function bAfficherProduits() {
   });
   tbody.appendChild(bTr(['Total', '', '', pl(pieces, 'pièce'), { t: m3(vol), cls: 'b-vol' }, '', ''], 'b-tr-total'));
 }
-
-// Volume d'une pièce d'une ligne du stock produits
-function volumePiece(l) { return l.restant > 0 ? (l.volumeRestant || 0) / l.restant : 0; }
 
 // ─── Sortie de produits pour un projet ────────────────────────────────────
 // Sans réservation : le stock libre. Avec : le bois réservé, quantités remplies.
