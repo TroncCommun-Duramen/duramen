@@ -12,6 +12,7 @@
 | Nettoyage : fonctions communes dans `core.js`, styles écrasés retirés, 563 lignes en moins (cache v97) | Refactor | 27 déc. 2026 |
 | Réservation de bois pour un projet, bureau et mobile (cache v97) | Feature + Supabase | 27 déc. 2026 |
 | Quatre défauts : délai dépassé illisible, date de sciage future, hauteur des cartes du bureau, export métropole (cache v97) | Fix | 27 déc. 2026 |
+| Grume non sciée à la clôture : retour au stock ou suppression définitive, mobile et bureau (cache v98) | Feature + Supabase | 27 déc. 2026 |
 | Date réelle du sciage saisie à la clôture d'une campagne, mobile et bureau (cache v96) | Feature | 27 nov. 2026 |
 | Camemberts du bureau hachurés (essences et communes) | Feature + Design (bureau) | 25 nov. 2026 |
 | Qualité standard en rayures gris clair, chiffres du stock sans pastille (cache v95) | Design | 25 nov. 2026 |
@@ -126,7 +127,6 @@ Plus tard : plan IGN dessiné sur mesure (tuiles vectorielles) ; signaler les po
 
 | À faire | Où | État |
 |---------|----|------|
-| Grume non sciée à la clôture : retour au stock (par défaut) ou suppression définitive, mobile et bureau. Une grume revenue au stock se corrige et se supprime de nouveau. Branche `feat/grume-non-sciee` (cache v98), migration `Docs/migrations/grume_non_sciee.sql` | Feature + Supabase | Testée, en attente de validation du porteur |
 | Retirer de la base le droit de supprimer une sortie de stock, qu'aucun écran n'utilise (`Docs/migrations/retirer_suppression_sorties.sql`) | Supabase | En attente de confirmation du porteur |
 | Vue métropole du mobile : afficher l'état réel des grumes des autres communes, comme à l'export du bureau | `app.js` | À proposer au porteur (tablettes de Nantes) |
 | GPS : les 28 grumes saisies depuis le 24 nov. (Nantes, Saint-Sébastien) n'ont pas de position | Terrain | À vérifier |

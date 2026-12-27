@@ -17,6 +17,19 @@ Règles du porteur (25 nov. 2026) :
 
 ---
 
+## Session 27 décembre 2026 (11 h 30) — Grume non sciée : stock ou suppression
+
+Mis en ligne : `main`, commit `b602609` (cache **v98**). Migration `Docs/migrations/grume_non_sciee.sql` appliquée le même jour.
+
+- **Décision du porteur** : une grume mise en campagne mais non sciée retourne au stock, ou elle est supprimée définitivement. Choix à la clôture, mobile et bureau, retour au stock par défaut, numéro de la grume rappelé dans la confirmation.
+- **Rien de scié** : la campagne est retirée et chaque grume suit son choix. Avant, la clôture était refusée.
+- **Retour au stock complet** : seule une campagne en cours retient une grume. Une fois la campagne clôturée, une grume non sciée se corrige et se supprime de nouveau. Avant, elle restait bloquée. Côté app : `validerRetoucheGrume()` dans `core.js`. Côté base : `corriger_grume` et `supprimer_grume`, mêmes noms et mêmes paramètres.
+- Inchangé : une grume sciée, sortie ou réservée pour un projet ne se supprime pas. Une grume supprimée laisse une trace dans `grumes_supprimees` et disparaît de la carte et de la synthèse. Pour un vrai arbre dont le bois est perdu : retour au stock, puis sortie.
+- Si la suppression échoue après la clôture (coupure), la grume reste au stock et l'app donne son numéro.
+- Essais : 34 vérifications dans un navigateur, 14 règles sur une copie de la base, essai annulé sur la vraie base.
+
+---
+
 ## Session 27 décembre 2026 (11 h – 12 h) — Corrections, réservation de bois, nettoyage
 
 Mis en ligne : `main`, commit `fd9f5a9` (cache **v97**).

@@ -261,6 +261,8 @@ HH:MM — [commit: abc1234] résultat final
 10:41 — Accord : historique réécrit, coffre Obsidian mis à jour
 10:58 — Le délai dépassé passait-il en rouge ? Oui, du 3 au 25 novembre
 11:02 — Accord pour la mise à jour globale : corrections, réservation pour un projet, nettoyage [commit: fd9f5a9] (cache v97)
+11:26 — Une grume de campagne non traitée doit retourner au stock ou être supprimée définitivement
+11:34 — Validé : choix à la clôture, règle de la base changée [commit: b602609] (cache v98)
 
 ---
 
