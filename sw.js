@@ -1,4 +1,4 @@
-const CACHE_NAME = 'duramen-v97';
+const CACHE_NAME = 'duramen-v98';
 
 const FICHIERS = [
   './',
